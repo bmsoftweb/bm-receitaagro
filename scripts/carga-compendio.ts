@@ -16,6 +16,7 @@ import 'dotenv/config';
 import crypto from 'crypto';
 import mysql from 'mysql2/promise';
 import Anthropic from '@anthropic-ai/sdk';
+import WordExtractor from 'word-extractor';
 import { config } from '../server/config.js';
 import { agoraISO as agora } from '../server/bmapi.js';
 
@@ -54,9 +55,18 @@ const lista = (v: unknown) => (Array.isArray(v) ? v.join('; ') : v ? String(v) :
 
 // ---------------- AGROFIT ----------------
 let token = '', expira = 0;
+/** fetch que tenta de novo quando a AgroAPI não responde (connect timeout da Embrapa derrubava a etapa inteira) */
+async function buscar(url: string, init?: RequestInit): Promise<Response> {
+  for (let tentativa = 1; ; tentativa++) {
+    try { return await fetch(url, init); } catch (e) {
+      if (tentativa >= 4) throw e;
+      await new Promise((ok) => setTimeout(ok, 15_000 * tentativa));
+    }
+  }
+}
 async function agrofit(caminho: string): Promise<any> {
   if (Date.now() > expira) {
-    const r = await fetch('https://api.cnptia.embrapa.br/token', {
+    const r = await buscar('https://api.cnptia.embrapa.br/token', {
       method: 'POST',
       headers: {
         Authorization: 'Basic ' + Buffer.from(`${process.env.AGROAPI_CONSUMER_KEY}:${process.env.AGROAPI_CONSUMER_SECRET}`).toString('base64'),
@@ -70,7 +80,7 @@ async function agrofit(caminho: string): Promise<any> {
     expira = Date.now() + (Number(t.expires_in) || 2400) * 1000 - 120_000;
   }
   for (let tentativa = 1; ; tentativa++) {
-    const r = await fetch(`${AGROFIT}/${caminho}`, { headers: { Authorization: `Bearer ${token}` } });
+    const r = await buscar(`${AGROFIT}/${caminho}`, { headers: { Authorization: `Bearer ${token}` } });
     if (r.ok) return r.json();
     if (tentativa >= 3 || r.status < 500 && r.status !== 429) throw new Error(`AGROFIT ${caminho}: HTTP ${r.status}`);
     await new Promise((ok) => setTimeout(ok, 5000 * tentativa));
@@ -131,6 +141,9 @@ async function produtos() {
 }
 
 // ---------------- Bulas -> compendio_bulas (PDF no MySQL) ----------------
+const ehPdf = (b: Buffer) => b.subarray(0, 5).toString() === '%PDF-';
+/** .docx (zip "PK") ou .doc (OLE D0CF11E0) */
+const ehWord = (b: Buffer) => b.subarray(0, 2).toString() === 'PK' || (b.length > 4 && b.readUInt32BE(0) === 0xd0cf11e0);
 const filtro = () => (registros.length ? ` AND registro_mapa IN (${registros.map(() => '?').join(',')})` : '');
 
 async function bulas() {
@@ -142,9 +155,11 @@ async function bulas() {
   let n = 0;
   for (const p of linhas) {
     try {
-      const r = await fetch(p.url_bula_origem);
+      // O AGROFIT não codifica "&" e "+" do nome do arquivo (ex.: "Bula_P&D009.pdf" dava HTTP 400)
+      const r = await fetch(String(p.url_bula_origem).replace(/(p_nm_file=)(.*)$/, (_, a, b) => a + b.replace(/[&+]/g, encodeURIComponent)));
       const pdf = Buffer.from(await r.arrayBuffer());
-      if (!r.ok || pdf.subarray(0, 5).toString() !== '%PDF-') throw new Error(`download da bula: HTTP ${r.status}, não é PDF`);
+      // Algumas bulas do AGROFIT são Word (.doc/.docx): ficam guardadas como vieram e a Claude lê o texto
+      if (!r.ok || (!ehPdf(pdf) && !ehWord(pdf))) throw new Error(`download da bula: HTTP ${r.status}, não é PDF nem Word`);
       const hash = crypto.createHash('sha256').update(pdf).digest('hex');
       // Mesmo PDF de antes (AGROFIT só trocou o endereço): mantém a extração já feita
       const [[antes]]: any = await sql('SELECT SHA2(pdf, 256) hash FROM compendio_bulas WHERE produto_id = ?', [p.id]);
@@ -292,6 +307,17 @@ async function extrairLotes(modelo: string, condicao: string, textos = false) {
     for (const p of parte) {
       const [[b]]: any = await sql('SELECT pdf FROM compendio_bulas WHERE produto_id = ?', [p.id]);
       const pdf: Buffer = b.pdf;
+      const word = !ehPdf(pdf);
+      let documento: any = { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: pdf.toString('base64') } };
+      if (word) {
+        try {
+          documento = { type: 'document', source: { type: 'text', media_type: 'text/plain', data: (await new WordExtractor().extract(pdf)).getBody() } };
+        } catch (e: any) {
+          await sql(`UPDATE compendio_produtos SET status_extracao = 'erro', erro_extracao = ? WHERE id = ?`, [corta(`leitura do Word: ${e.message}`, 500), p.id]);
+          console.log(`produto ${p.id}: ERRO leitura do Word: ${e.message}`);
+          continue;
+        }
+      }
       requests.push({
         custom_id: (textos ? 't' : '') + p.id,
         params: {
@@ -302,8 +328,9 @@ async function extrairLotes(modelo: string, condicao: string, textos = false) {
           messages: [{
             role: 'user',
             content: [
-              { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: pdf.toString('base64') } },
-              { type: 'text', text: `Bula de ${p.marca} (registro MAPA ${p.registro_mapa}). Extraia ${textos ? 'os textos' : 'os tratamentos'}.` },
+              documento,
+              { type: 'text', text: `Bula de ${p.marca} (registro MAPA ${p.registro_mapa}). Extraia ${textos ? 'os textos' : 'os tratamentos'}.`
+                + (word ? ' A bula veio em Word e foi convertida em texto: nas tabelas, as colunas vêm separadas por tabulação e cada linha numa linha.' : '') },
             ],
           }],
         } as any,
@@ -355,7 +382,8 @@ async function resultados(loteId: string) {
 /** Pares cultura × praga que o AGROFIT lista para o produto (sem doses): mede se a leitura veio completa */
 async function paresAgrofit(produtoId: number): Promise<number> {
   const [[p]]: any = await sql('SELECT registro_mapa FROM compendio_produtos WHERE id = ?', [produtoId]);
-  const [a] = p ? await agrofit(`produtos-formulados/${p.registro_mapa}`) : [];
+  // AgroAPI fora do ar não perde a leitura já paga: grava sem medir a cobertura
+  const [a] = p ? await agrofit(`produtos-formulados/${p.registro_mapa}`).catch(() => []) : [];
   return new Set((a?.indicacao_uso || []).map((i: any) => `${i.cultura}|${i.praga_nome_cientifico}`)).size;
 }
 

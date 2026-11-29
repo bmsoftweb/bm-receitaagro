@@ -54,6 +54,12 @@ Regras de cálculo (dose, quantidade, área, numeração, chave do PDF) ficam em
 
 ## Histórico
 
+### 0.0.30
+- Carga do compêndio: AgroAPI da Embrapa fora do ar não derruba mais a fase `produtos` (tenta de novo) nem
+  descarta a extração já paga (grava sem medir a cobertura).
+- Bulas do AGROFIT com "&" no nome do arquivo baixam (davam HTTP 400).
+- Bulas em Word (.doc/.docx) são aceitas: a Claude lê o texto extraído; na tela do compêndio a bula é baixada.
+
 ### 0.0.29
 - Carga do compêndio: produto sem bula no AGROFIT procura a bula pelo nome nas listas da ADAPAR (fase `adapar`,
   também na atualização completa); a fase `produtos` não apaga mais esse endereço.

@@ -49,12 +49,15 @@ async function abrirBula(p: Produto) {
   try {
     const blob = await getBlob(`/api/compendio-bulas/produtos/${p.id}/bula`);
     const url = URL.createObjectURL(blob);
-    if (janela) janela.location.href = url;
+    const pdf = blob.type === 'application/pdf';
+    if (janela && pdf) janela.location.href = url;
     else {
-      // Pop-up bloqueado: baixa o arquivo
-      const a = Object.assign(document.createElement('a'), { href: url, download: `bula-${p.registroMapa}.pdf` });
+      // Bula em Word (o navegador não mostra) ou pop-up bloqueado: baixa o arquivo
+      janela?.close();
+      const ext = pdf ? 'pdf' : blob.type === 'application/msword' ? 'doc' : 'docx';
+      const a = Object.assign(document.createElement('a'), { href: url, download: `bula-${p.registroMapa}.${ext}` });
       a.click();
-      toast('O navegador bloqueou a aba nova; a bula foi baixada.');
+      toast(pdf ? 'O navegador bloqueou a aba nova; a bula foi baixada.' : 'A bula deste produto está em Word e foi baixada.');
     }
   } catch (e: any) {
     janela?.close();

@@ -102,7 +102,11 @@ export function createCompendioBulasRouter() {
       [idParam(req)],
     );
     if (!b) return res.status(404).json({ error: 'A bula deste produto não foi baixada.' });
-    res.set({ 'Content-Type': 'application/pdf', 'Content-Disposition': `inline; filename="bula-${b.registro_mapa}.pdf"` }).send(b.pdf);
+    // Algumas bulas do AGROFIT vêm em Word (.docx = zip "PK", .doc = OLE)
+    const pdf: Buffer = b.pdf;
+    const [tipo, ext] = pdf.subarray(0, 5).toString() === '%PDF-' ? ['application/pdf', 'pdf']
+      : pdf.subarray(0, 2).toString() === 'PK' ? ['application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'docx'] : ['application/msword', 'doc'];
+    res.set({ 'Content-Type': tipo, 'Content-Disposition': `inline; filename="bula-${b.registro_mapa}.${ext}"` }).send(pdf);
   }));
 
   /** Alterar e conferir: salvar já marca como conferido */
