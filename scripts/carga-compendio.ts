@@ -235,7 +235,8 @@ Leia as INSTRUÇÕES DE USO (tabela de culturas, alvos, doses, volume de calda, 
 - Herbicida: a praga é a planta daninha.
 - Dose em faixa ("0,5 - 1,0") vira dose_min/dose_max; dose única = min igual a max. Números com ponto decimal (0.5), sem separador de milhar.
 - Se houver dose por ha e por 100 L de água, use a por ha e cite a outra em observacao.
-- unidade_dose como na bula, abreviada (ex.: "mL p.c./ha", "L p.c./ha", "g p.c./100 L", "mL p.c./100 kg de sementes").
+- Dose em pastilhas, comprimidos, tabletes ou sachês com o peso informado na bula: calcule os gramas de produto comercial (quantidade × peso ÷ volume, até 4 casas) e use "g p.c./" + a base da bula (m³, cupinzeiro, tonelada...). Ex.: "2 pastilhas de 3 g/m³" = 6 g p.c./m³; "1 sachê de 34 g/5,5 m³" = 6.1818 g p.c./m³; "2 a 4 pastilhas de 3 g/cupinzeiro" = 6 a 12 g p.c./cupinzeiro. Não use o equivalente em fosfina como dose. Se a mesma aplicação traz apresentações alternativas ("10 comprimidos de 0,6 g ou 2 pastilhas de 3 g ou 1 sachê de 34 g/6 m³"), use a da pastilha ou do comprimido; a do sachê só se for a única. Copie em observacao a dose como está na bula, com todas as apresentações. Sem o peso da unidade na bula, mantenha a contagem (ex.: 2 "pastilhas/m³").
+- unidade_dose, nos demais casos, como na bula, abreviada (ex.: "mL p.c./ha", "L p.c./ha", "g p.c./100 L", "mL p.c./100 kg de sementes").
 - Carência "não determinada", "UNA" (uso não alimentar) ou ausente: carencia_dias = null e explique em observacao.
 - Não invente: o que não estiver na bula fica null. Se a bula diz "todas as culturas" sem lista, use a cultura como está escrita.
 - Nome comum da praga sem o científico (ou o contrário): o que faltar fica null.

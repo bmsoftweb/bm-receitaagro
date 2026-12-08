@@ -169,7 +169,7 @@ export async function sincronizarProduto(idLocal: number, idCultura = 0): Promis
   if (sairam.length) {
     const usados = new Set((await consultar(`SELECT DISTINCT ID_TRATAMENTO id FROM REC_RECEITAS_PRO WHERE ID_TRATAMENTO IN (${sqlListaInteiros(sairam)})`)).map((r) => Number(r.id)));
     const apagar = sairam.filter((id) => !usados.has(id));
-    if (apagar.length) await executar(`DELETE FROM REC_NOVOREC_CULTURA_PRAGA_PRODUTO WHERE ID IN (${sqlListaInteiros(apagar)})`);
+    if (apagar.length) await executar(`DELETE FROM REC_NOVOREC_CULTURA_PRAGA_PRODUTO WHERE ID_PRODUTO = ${p} AND ID IN (${sqlListaInteiros(apagar)})`);
   }
 
   // Vínculos, como na sincronização da API

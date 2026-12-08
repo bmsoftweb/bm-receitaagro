@@ -90,13 +90,14 @@ async function montar(id: number, cancelar: boolean) {
   );
   if (!r) throw new BmapiError('Receita não encontrada.', 404);
 
+  // Sem JOIN com os tratamentos: dois defensivos de mesmo MAPA podem ter o mesmo ID de tratamento, e o produto
+  // ia repetido ("Lista de diagnóstico duplicada")
   const produtos = await consultar(
     `SELECT A.ID id, A.ID_DEFENSIVO_CIDASC def, A.ID_PRAGA praga, A.ID_PRAGA_CIDASC praga_cidasc, A.ID_TRATAMENTO tratamento,
             A.ID_UN_CIDASC un_qtd, A.ID_UN_AREA_CIDASC un_area, A.ID_DOSE_UN_CIDASC un_dose, A.QTDADE qtd, A.AREA_HA area,
             A.DOSE dose, A.CARENCIA carencia, G.NOME praga_nome, G.NOME_CIENTIFICO praga_cientifico
        FROM REC_RECEITAS_PRO A
        LEFT JOIN REC_NOVOREC_PRAGAS G ON G.ID = A.ID_PRAGA
-       LEFT JOIN REC_NOVOREC_CULTURA_PRAGA_PRODUTO T ON T.ID = A.ID_TRATAMENTO
       WHERE A.ID_RECEITA = :id ORDER BY A.ID`,
     { id },
   );

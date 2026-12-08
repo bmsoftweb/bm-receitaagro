@@ -54,6 +54,12 @@ Regras de cálculo (dose, quantidade, área, numeração, chave do PDF) ficam em
 
 ## Histórico
 
+### 0.0.31
+- Envio à CIDASC: o produto não vai mais repetido quando dois defensivos de mesmo registro MAPA têm tratamentos
+  com o mesmo ID (o SIGEN recusava com "Lista de diagnóstico duplicada").
+- Atualizar tratamento: a limpeza dos tratamentos antigos apaga só os do próprio defensivo.
+- Extração das bulas: dose em pastilhas, comprimidos ou sachês é calculada em gramas de produto comercial.
+
 ### 0.0.30
 - Carga do compêndio: AgroAPI da Embrapa fora do ar não derruba mais a fase `produtos` (tenta de novo) nem
   descarta a extração já paga (grava sem medir a cobertura).
