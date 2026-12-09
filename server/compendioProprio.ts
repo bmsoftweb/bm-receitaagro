@@ -157,7 +157,8 @@ export async function sincronizarProduto(idLocal: number, idCultura = 0): Promis
       PRECAUCOES_USO: sqlTexto(precaucoes),
       LOCAL_APLICACAO: sqlTexto(String(local), 50),
     };
-    if (existentes.has(id)) return `UPDATE REC_NOVOREC_CULTURA_PRAGA_PRODUTO SET ${Object.entries(campos).map(([k, v]) => `${k} = ${v}`).join(', ')} WHERE ID = ${id}`;
+    // Cultura e praga também: o de-para pode ter sido corrigido depois da primeira busca
+    if (existentes.has(id)) return `UPDATE REC_NOVOREC_CULTURA_PRAGA_PRODUTO SET ID_CULTURA = ${sqlInteiro(t.cultura_id)}, ID_PRAGA = ${sqlInteiro(t.praga_id)}, ${Object.entries(campos).map(([k, v]) => `${k} = ${v}`).join(', ')} WHERE ID = ${id}`;
     return `INSERT INTO REC_NOVOREC_CULTURA_PRAGA_PRODUTO (ID, ID_PRODUTO, ID_CULTURA, ID_PRAGA, ${Object.keys(campos).join(', ')})
             VALUES (${id}, ${p}, ${sqlInteiro(t.cultura_id)}, ${sqlInteiro(t.praga_id)}, ${Object.values(campos).join(', ')})`;
   });

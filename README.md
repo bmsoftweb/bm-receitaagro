@@ -54,6 +54,10 @@ Regras de cálculo (dose, quantidade, área, numeração, chave do PDF) ficam em
 
 ## Histórico
 
+### 0.0.32
+- Buscar tratamentos (compêndio próprio): o tratamento que já estava na base também passa a ter a cultura e a praga
+  atualizadas, para a correção do de-para chegar ao cliente (ex.: DEORO no fumo, que estava na praga FUMO, sem ID CIDASC).
+
 ### 0.0.31
 - Envio à CIDASC: o produto não vai mais repetido quando dois defensivos de mesmo registro MAPA têm tratamentos
   com o mesmo ID (o SIGEN recusava com "Lista de diagnóstico duplicada").
