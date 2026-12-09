@@ -54,6 +54,10 @@ Regras de cálculo (dose, quantidade, área, numeração, chave do PDF) ficam em
 
 ## Histórico
 
+### 0.0.33
+- Buscar tratamentos (compêndio próprio): a praga ou cultura que já estava na base do cliente sem ID CIDASC recebe
+  o código do compêndio, quando ele foi ligado depois (as bases que estavam fora do ar se corrigem sozinhas).
+
 ### 0.0.32
 - Buscar tratamentos (compêndio próprio): o tratamento que já estava na base também passa a ter a cultura e a praga
   atualizadas, para a correção do de-para chegar ao cliente (ex.: DEORO no fumo, que estava na praga FUMO, sem ID CIDASC).

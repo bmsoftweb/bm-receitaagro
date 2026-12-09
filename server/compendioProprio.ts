@@ -72,14 +72,22 @@ async function garantirCatalogo(tabelaLocal: string, tabelaCompendio: string, id
   if (!ids.length) return;
   // Em partes: a bmAPI corta resultados grandes
   const existentes = new Set<number>();
+  const semCidasc: number[] = [];
   for (let i = 0; i < ids.length; i += 400) {
-    for (const r of await consultar(`SELECT ID id FROM ${tabelaLocal} WHERE ID IN (${sqlListaInteiros(ids.slice(i, i + 400))})`)) existentes.add(Number(r.id));
+    for (const r of await consultar(`SELECT ID id, ID_CIDASC c FROM ${tabelaLocal} WHERE ID IN (${sqlListaInteiros(ids.slice(i, i + 400))})`)) {
+      existentes.add(Number(r.id));
+      if (!Number(r.c)) semCidasc.push(Number(r.id));
+    }
   }
   const faltam = ids.filter((id) => !existentes.has(id));
-  if (!faltam.length) return;
-  const [linhas] = await pool.query<any[]>(`SELECT id, nome, nome_cientifico, id_cidasc FROM ${tabelaCompendio} WHERE id IN (?)`, [faltam]);
-  await executarScript(linhas.map((l) => `INSERT INTO ${tabelaLocal} (ID, NOME, NOME_CIENTIFICO, ID_CIDASC)
-    VALUES (${sqlInteiro(l.id)}, ${sqlTexto(semAcento(l.nome).toUpperCase(), 80)}, ${sqlTexto(l.nome_cientifico && semAcento(l.nome_cientifico), 80)}, ${sqlInteiro(l.id_cidasc)})`));
+  if (!faltam.length && !semCidasc.length) return;
+  const [linhas] = await pool.query<any[]>(`SELECT id, nome, nome_cientifico, id_cidasc FROM ${tabelaCompendio} WHERE id IN (?)`, [[...faltam, ...semCidasc]]);
+  const novas = new Set(faltam);
+  await executarScript(linhas.flatMap((l) => novas.has(Number(l.id))
+    ? [`INSERT INTO ${tabelaLocal} (ID, NOME, NOME_CIENTIFICO, ID_CIDASC)
+    VALUES (${sqlInteiro(l.id)}, ${sqlTexto(semAcento(l.nome).toUpperCase(), 80)}, ${sqlTexto(l.nome_cientifico && semAcento(l.nome_cientifico), 80)}, ${sqlInteiro(l.id_cidasc)})`]
+    // Já estava na base sem código CIDASC: completa com o do compêndio (ligado depois)
+    : Number(l.id_cidasc) ? [`UPDATE ${tabelaLocal} SET ID_CIDASC = ${sqlInteiro(l.id_cidasc)} WHERE ID = ${sqlInteiro(l.id)} AND (ID_CIDASC IS NULL OR ID_CIDASC = 0)`] : []));
 }
 
 /** Tratamentos do produto no compêndio, já com a cultura e a praga do catálogo (de-para) */
