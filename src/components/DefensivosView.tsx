@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  Package, Link2, ListChecks, CloudDownload, Eraser, Copy, RefreshCw, Wrench, Loader2, Plus, Trash2, Save, Pencil, Layers,
+  Package, Check, Link2, ListChecks, CloudDownload, Eraser, Copy, RefreshCw, Wrench, Loader2, Plus, Trash2, Save, Pencil, Layers,
 } from 'lucide-react';
 import { get, send, qs } from '../services/api';
 import { Cadastro } from './Cadastro';
@@ -19,7 +19,7 @@ import { BTN_PRIMARIO, BTN_SECUNDARIO, TABELA, TH, TD, TR, BTN_ACAO, BTN_ACAO_EX
 
 interface Defensivo {
   id: number; nome: string; registroMapa: string; ativo: boolean; idDef: number; idBm: number; idCidasc: number;
-  cidascManual: boolean; situacaoCidasc: string; tratamentos: number;
+  cidascManual: boolean; situacaoCidasc: string; tratamentos: number; produtosErp: number;
 }
 
 /** csSituacao do agrotóxico na CIDASC (Tabelas CIDASC); fora de LI a receita bloqueia */
@@ -400,7 +400,12 @@ export const DefensivosView: React.FC = () => {
               ? <span className="text-emerald-700 dark:text-emerald-400">Liberado</span>
               : <span className="text-rose-600 font-semibold" title="Não pode ser receitado em SC">{SITUACAO_CIDASC[d.situacaoCidasc] || d.situacaoCidasc}</span>,
           },
-          { titulo: 'Produto ERP', valor: (d) => (d.idBm ? d.idBm : '–'), classe: 'text-right font-mono' },
+          {
+            titulo: 'Associado', classe: 'text-center',
+            valor: (d) => (d.produtosErp
+              ? <span title={`${d.produtosErp} produto(s) do ERP associado(s)`}><Check className="w-4 h-4 mx-auto text-emerald-600 dark:text-emerald-400" aria-label="Associado" /></span>
+              : ''),
+          },
           { titulo: 'Tratamentos', valor: (d) => d.tratamentos, classe: 'text-right font-mono' },
         ]}
         campos={[

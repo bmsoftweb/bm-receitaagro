@@ -14,6 +14,7 @@ import { Header } from './components/Header';
 import { Dashboard } from './components/Dashboard';
 import { ReceitasView } from './components/ReceitasView';
 import { DefensivosView } from './components/DefensivosView';
+import { ProdutosBmView } from './components/ProdutosBmView';
 import {
   ProfissionaisView, ArtsView, ObservacoesView, DiagnosticosView, ClientesView, CulturasView, PragasView,
 } from './components/CadastrosViews';
@@ -121,6 +122,7 @@ export const App: React.FC = () => {
     clientes: 'Clientes',
     configuracoes: 'Configurações',
     movimento: 'Movimento de agrotóxicos (CIDASC)',
+    produtosBm: 'Produtos do BM (de receita)',
     tabelasCidasc: 'Tabelas da CIDASC (SIGEN)',
     compendioBulas: 'Conferência das bulas (compêndio próprio)',
     compendioDepara: 'De-para de culturas e pragas (compêndio próprio)',
@@ -190,6 +192,7 @@ export const App: React.FC = () => {
               <div className={activeTab === 'receitas' ? 'contents' : 'hidden'}><ReceitasView /></div>
             )}
             {activeTab === 'defensivos' && <DefensivosView />}
+            {activeTab === 'produtosBm' && <ProdutosBmView />}
             {activeTab === 'culturas' && <CulturasView />}
             {activeTab === 'pragas' && <PragasView />}
             {activeTab === 'profissionais' && <ProfissionaisView />}

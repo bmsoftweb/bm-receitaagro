@@ -149,6 +149,8 @@ export function createCompendioRouter() {
     );
     const contagem = await consultar('SELECT ID_PRODUTO id, COUNT(*) n FROM REC_NOVOREC_CULTURA_PRAGA_PRODUTO GROUP BY ID_PRODUTO');
     const qtd = new Map(contagem.map((c) => [Number(c.id), Number(c.n)]));
+    const produtosBm = await consultar('SELECT ID_DEF id, COUNT(*) n FROM REC_DEFENSIVOS_BM GROUP BY ID_DEF');
+    const qtdBm = new Map(produtosBm.map((c) => [Number(c.id), Number(c.n)]));
     res.json({
       truncated: rows.length > 500,
       defensivos: rows.slice(0, 500).map((d) => ({
@@ -158,6 +160,7 @@ export function createCompendioRouter() {
         ativo: d.ativo !== false,
         idDef: Number(d.id_def || 0),
         idBm: Number(d.id_bm || 0),
+        produtosErp: qtdBm.get(Number(d.id_def)) || 0,
         idCidasc: Number(d.id_cidasc || 0),
         cidascManual: String(d.manual || '').trim() === 'S',
         situacaoCidasc: String(d.sit_cidasc || '').trim().toUpperCase(),
@@ -238,6 +241,40 @@ export function createCompendioRouter() {
     res.json(rows.map((p) => ({
       id: Number(p.id), descricao: String(p.descricao || '').trim(), marca: String(p.marca || '').trim(),
       preco: Number(p.preco || 0), un: String(p.un || '').trim(),
+    })));
+  }));
+
+  /** Produtos do BM de receita (RECEITA = 'S') com o defensivo a que cada um está associado */
+  r.get('/produtos-bm', rota(async (_req, res) => {
+    const produtos: any[] = [];
+    for (let ultimo = -1; ;) {
+      const pagina = await consultarComLimite(
+        `SELECT ID id, DESCRICAO descricao, MARCA marca, UNVENDA un, ATIVO ativo FROM PRODUTOSPRINCIPAL
+          WHERE RECEITA = 'S' AND ID > ${ultimo} ORDER BY id TOP 500`,
+      );
+      if (pagina.truncated) throw new BmapiError('A bmAPI cortou a leitura dos produtos.');
+      produtos.push(...pagina.rows);
+      if (pagina.rows.length < 500) break;
+      ultimo = Number(pagina.rows[pagina.rows.length - 1].id);
+    }
+    const vinculos = await consultar(
+      `SELECT A.ID_BM id_bm, B.ID_MAPA mapa, N.NOME nome, N.REGISTRO_MAPA mapa_novorec FROM REC_DEFENSIVOS_BM A
+         INNER JOIN REC_DEFENSIVOS B ON B.ID = A.ID_DEF
+         INNER JOIN PRODUTOSPRINCIPAL P ON P.ID = A.ID_BM
+         LEFT JOIN REC_NOVOREC_DEFENSIVOS N ON N.ID = B.ID_NOVOREC
+        WHERE P.RECEITA = 'S'`,
+    );
+    const defensivo = new Map<number, { nome: string; mapa: string }[]>();
+    for (const v of vinculos) {
+      const mapa = String(v.mapa_novorec || v.mapa || '').trim();
+      const lista = defensivo.get(Number(v.id_bm)) || [];
+      lista.push({ nome: String(v.nome || '').trim() || 'sistema antigo, sem defensivo do compêndio', mapa });
+      defensivo.set(Number(v.id_bm), lista);
+    }
+    res.json(produtos.map((p) => ({
+      id: Number(p.id), descricao: String(p.descricao || '').trim(), marca: String(p.marca || '').trim(),
+      un: String(p.un || '').trim(), ativo: String(p.ativo || '').trim() !== 'N',
+      defensivos: defensivo.get(Number(p.id)) || [],
     })));
   }));
 

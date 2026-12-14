@@ -18,6 +18,7 @@ import {
   Database,
   ListChecks,
   ArrowRightLeft,
+  Package,
   type LucideIcon,
 } from 'lucide-react';
 import { Usuario } from '../types';
@@ -35,12 +36,13 @@ export type NavTab =
   | 'clientes'
   | 'configuracoes'
   | 'movimento'
+  | 'produtosBm'
   | 'tabelasCidasc'
   | 'compendioBulas'
   | 'compendioDepara';
 
 export const NAV_TABS: NavTab[] = [
-  'dashboard', 'receitas', 'defensivos', 'culturas', 'pragas', 'profissionais', 'arts', 'observacoes', 'diagnosticos', 'clientes', 'configuracoes', 'movimento', 'tabelasCidasc', 'compendioBulas', 'compendioDepara',
+  'dashboard', 'receitas', 'defensivos', 'culturas', 'pragas', 'profissionais', 'arts', 'observacoes', 'diagnosticos', 'clientes', 'configuracoes', 'movimento', 'produtosBm', 'tabelasCidasc', 'compendioBulas', 'compendioDepara',
 ];
 
 export const GRUPOS: { titulo: string; itens: { id: NavTab; label: string; icon: LucideIcon }[] }[] = [
@@ -50,6 +52,7 @@ export const GRUPOS: { titulo: string; itens: { id: NavTab; label: string; icon:
     itens: [
       { id: 'receitas', label: 'Receitas', icon: FileText },
       { id: 'movimento', label: 'Movimento CIDASC', icon: ArrowLeftRight },
+      { id: 'produtosBm', label: 'Produtos do BM', icon: Package },
     ],
   },
   {

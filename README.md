@@ -54,6 +54,11 @@ Regras de cálculo (dose, quantidade, área, numeração, chave do PDF) ficam em
 
 ## Histórico
 
+### 0.0.36
+- Nova tela Produtos do BM (menu Receituário): só os produtos de receita, com o defensivo associado a cada um
+  e filtros de associação e situação.
+- Defensivos: a coluna "Produto ERP" virou "Associado", com um check nos defensivos que têm produto do ERP.
+
 ### 0.0.35
 - Produtos do ERP do defensivo: o Salvar não dá mais "já está associado"; o produto que estava em outro
   defensivo sai de lá e fica no defensivo da tela.
