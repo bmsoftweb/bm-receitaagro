@@ -15,6 +15,7 @@ import { Dashboard } from './components/Dashboard';
 import { ReceitasView } from './components/ReceitasView';
 import { DefensivosView } from './components/DefensivosView';
 import { ProdutosBmView } from './components/ProdutosBmView';
+import { RodapeSistema } from './components/RodapeSistema';
 import {
   ProfissionaisView, ArtsView, ObservacoesView, DiagnosticosView, ClientesView, CulturasView, PragasView,
 } from './components/CadastrosViews';
@@ -207,6 +208,7 @@ export const App: React.FC = () => {
             {activeTab === 'compendioDepara' && conferente && <CompendioDeparaView />}
           </main>
         )}
+        <RodapeSistema usuario={sessao.usuario} empresa={sessao.empresa} servidor={sessao.servidor} />
       </div>
 
       {/* Modal Meus Dados */}

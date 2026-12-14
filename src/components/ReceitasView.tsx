@@ -70,8 +70,8 @@ function conferirUnDose(apoio: Apoio, idUnDose: number, idUnQtd: number, recomen
 }
 
 /** Erro com "x" e fechamento automático (AvisoErro do crmWeb) */
-const Erro: React.FC<{ msg: string | null; onFechar: () => void; inline?: boolean }> = ({ msg, onFechar, inline }) =>
-  msg ? <AvisoErro mensagem={msg} onFechar={onFechar} className={inline ? '' : 'mx-4 my-3 shrink-0'} /> : null;
+const Erro: React.FC<{ msg: string | null; onFechar: () => void }> = ({ msg, onFechar }) =>
+  msg ? <AvisoErro mensagem={msg} onFechar={onFechar} /> : null;
 
 const Campo: React.FC<{ rotulo: string; className?: string; children: React.ReactNode }> = ({ rotulo, className, children }) => (
   <div className={className}>
@@ -284,7 +284,7 @@ const Assistente: React.FC<{ receita: Receita; apoio: Apoio; item: ProdutoLocal 
           <span key={n} className={`px-2 py-1 rounded ${passo === i + 1 ? 'bg-amber-600 text-white' : passo > i + 1 ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300' : 'bg-stone-100 text-stone-400 dark:bg-stone-800'}`}>{i + 1}. {n}</span>
         ))}
       </div>
-      <Erro msg={erro} inline onFechar={() => setErro(null)} />
+      <Erro msg={erro} onFechar={() => setErro(null)} />
 
       {passo === 1 && (
         <>
@@ -707,7 +707,7 @@ const ReceitaForm: React.FC<{ apoio: Apoio; idInicial: number; clonarDe?: number
       </div>
 
       <div className="flex-1 overflow-auto min-h-0 p-4 space-y-3">
-      <Erro msg={erro} inline onFechar={() => setErro(null)} />
+      <Erro msg={erro} onFechar={() => setErro(null)} />
 
       {etapa !== 1 && <form ref={form} onSubmit={(e) => { e.preventDefault(); etapa === 0 ? avancar() : gravarEFechar(); }} className="grid grid-cols-6 gap-3">
         {etapa === 0 && <>
@@ -912,7 +912,7 @@ const Impressao: React.FC<{ id: number; onFechar: (imprimiu: boolean) => void }>
   if (erro || !d) {
     return (
       <Modal isOpen onClose={() => onFechar(false)} title="Imprimir receita" size="sm">
-        {erro ? <Erro msg={erro} inline onFechar={() => onFechar(false)} /> : <div className="text-xs text-stone-400"><Loader2 className="w-3.5 h-3.5 animate-spin inline" /> Preparando…</div>}
+        {erro ? <Erro msg={erro} onFechar={() => onFechar(false)} /> : <div className="text-xs text-stone-400"><Loader2 className="w-3.5 h-3.5 animate-spin inline" /> Preparando…</div>}
       </Modal>
     );
   }

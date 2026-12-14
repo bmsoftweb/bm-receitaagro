@@ -54,6 +54,14 @@ Regras de cálculo (dose, quantidade, área, numeração, chave do PDF) ficam em
 
 ## Histórico
 
+### 0.0.38
+- Layout no padrão BMsoft: campos com moldura arredondada e barra à esquerda (âmbar obrigatório, verde opcional),
+  fundo azul fraco e foco com moldura de 2px; selects com lista arredondada e seta em chevron.
+- Avisos de erro flutuando no canto inferior direito, por cima de tudo (o toast de sucesso na mesma pilha).
+- Barra de status no rodapé: versão, base, filial e usuário.
+- Buscar tratamentos percorre os defensivos em ordem de nome, como a lista.
+- Produtos do BM: selects da barra mais largos (o texto não corta).
+
 ### 0.0.37
 - Produtos do BM: coluna Ações com o ícone que mostra o defensivo associado (nome, MAPA, código no receituário
   e código CIDASC); sem defensivo, o ícone fica apagado no lugar.

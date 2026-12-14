@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { NoCanto } from './AvisoErro';
 
 /**
  * Mensagem de sucesso/informação no canto inferior direito (mesmo visual do crmWeb).
@@ -21,9 +22,11 @@ export const Toast: React.FC = () => {
   }, []);
 
   return msg ? (
-    <div className="fixed bottom-5 right-5 z-[70] bg-stone-900 text-white text-xs font-semibold py-3 px-4 rounded-xl shadow-2xl border border-stone-800 flex items-center gap-2.5">
-      <span className="w-2 h-2 rounded-full bg-emerald-400" />
-      <span>{msg}</span>
-    </div>
+    <NoCanto>
+      <div className="pointer-events-auto bg-stone-900 text-white text-xs font-semibold py-3 px-4 rounded-xl shadow-2xl border border-stone-800 flex items-center gap-2.5">
+        <span className="w-2 h-2 rounded-full bg-emerald-400" />
+        <span>{msg}</span>
+      </div>
+    </NoCanto>
   ) : null;
 };

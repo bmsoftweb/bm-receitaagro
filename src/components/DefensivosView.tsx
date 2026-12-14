@@ -368,7 +368,7 @@ export const DefensivosView: React.FC = () => {
 
   return (
     <>
-      {aviso && <AvisoErro mensagem={aviso} onFechar={() => setAviso(null)} className="mx-4 mt-3 shrink-0" />}
+      {aviso && <AvisoErro mensagem={aviso} onFechar={() => setAviso(null)} />}
       <Cadastro<Defensivo>
         nome="defensivo"
         titulo="Defensivos"

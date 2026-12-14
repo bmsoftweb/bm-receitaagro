@@ -88,7 +88,7 @@ const Itens: React.FC<{ itens: Item[]; carregando: boolean; vazio: string; acoes
 );
 
 const Erro: React.FC<{ msg: string | null; onFechar: () => void }> = ({ msg, onFechar }) =>
-  msg ? <AvisoErro mensagem={msg} onFechar={onFechar} className="mx-4 my-3 shrink-0" /> : null;
+  msg ? <AvisoErro mensagem={msg} onFechar={onFechar} /> : null;
 
 /** Gera a prévia do período e grava o movimento */
 const NovoMovimento: React.FC<{ onGravou: (id: number) => void }> = ({ onGravou }) => {

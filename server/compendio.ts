@@ -396,7 +396,9 @@ export function createCompendioRouter() {
       if (pagina.rows.length < 500) break;
       ultimo = Number(pagina.rows[pagina.rows.length - 1].id);
     }
-    res.json(linhas.filter((d) => d.ativo !== false).map((d) => ({ id: Number(d.id), nome: String(d.nome || '').trim() })));
+    // Lido por ID (paginação); processado na ordem de nome, igual à lista da tela
+    res.json(linhas.filter((d) => d.ativo !== false).map((d) => ({ id: Number(d.id), nome: String(d.nome || '').trim() }))
+      .sort((a, b) => (a.nome < b.nome ? -1 : a.nome > b.nome ? 1 : a.id - b.id)));
   }));
 
   r.post('/defensivos/:id/buscar-tratamentos', rota(async (req, res) => {

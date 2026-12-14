@@ -13,7 +13,7 @@ interface ProdutoBm {
   defensivos: { nome: string; mapa: string; idDef: number; idNovorec: number; idCidasc: number }[];
 }
 
-const SELECT = `${INPUT_CLASS} ${FIELD_WRAPPER_CLASS} w-36`;
+const SELECT = `${INPUT_CLASS} ${FIELD_WRAPPER_CLASS} !w-44 shrink-0 whitespace-nowrap`;
 
 /** Defensivo(s) do receituário a que o produto do BM está associado */
 const DefensivosModal: React.FC<{ produto: ProdutoBm; onFechar: () => void }> = ({ produto, onFechar }) => (
@@ -97,7 +97,7 @@ export const ProdutosBmView: React.FC = () => {
           </button>
         </div>
       </div>
-      {erro && <AvisoErro mensagem={erro} onFechar={() => setErro(null)} className="mx-4 my-3 shrink-0" />}
+      {erro && <AvisoErro mensagem={erro} onFechar={() => setErro(null)} />}
 
       <div className={GRADE_AREA}>
         <table className={TABELA}>

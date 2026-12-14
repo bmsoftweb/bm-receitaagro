@@ -93,7 +93,7 @@ export const ConfiguracoesView: React.FC = () => {
             <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">{atual.descricao}</p>
           </div>
 
-          {erro && <div className="mb-3 max-w-3xl"><AvisoErro mensagem={erro} onFechar={() => setErro(null)} /></div>}
+          {erro && <AvisoErro mensagem={erro} onFechar={() => setErro(null)} />}
 
           {!c ? (
             !erro && <Loader2 className="w-4 h-4 animate-spin text-stone-400" />

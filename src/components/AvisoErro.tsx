@@ -1,21 +1,52 @@
 import React, { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { AlertCircle, X } from 'lucide-react';
 
 interface AvisoErroProps {
   /** Texto do erro; o aviso some sozinho quando ele muda ou depois do tempo */
   mensagem: string;
   onFechar: () => void;
-  /** Espaçamento próprio de cada tela (ex.: "mx-4 mt-3") */
-  className?: string;
+  /** erro = vermelho (padrão); alerta = âmbar */
+  tom?: 'erro' | 'alerta';
 }
+
+const CORES = {
+  erro: {
+    caixa: 'bg-rose-50 dark:bg-rose-950 border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-300',
+    icone: 'text-rose-600',
+    fechar: 'text-rose-400 hover:text-rose-700 hover:bg-rose-100 dark:hover:bg-rose-900/60',
+  },
+  alerta: {
+    caixa: 'bg-amber-50 dark:bg-amber-950 border-amber-200 dark:border-amber-900 text-amber-800 dark:text-amber-300',
+    icone: 'text-amber-600',
+    fechar: 'text-amber-500 hover:text-amber-800 hover:bg-amber-100 dark:hover:bg-amber-900/60',
+  },
+};
 
 /** Tempo que o aviso fica na tela antes de se fechar sozinho */
 const SEGUNDOS = 10;
 /** Aviso com "Como resolver" fica até o usuário fechar no "x" */
 const temDica = (texto: string) => /como resolver/i.test(texto);
 
-/** Aviso de erro de uma ação: fecha no "x" ou sozinho depois de 10 segundos (com dica, só no "x") */
-export const AvisoErro: React.FC<AvisoErroProps> = ({ mensagem, onFechar, className = '' }) => {
+/** Pilha do canto inferior direito, fixa e por cima de tudo (diálogos inclusive): avisos e o toast */
+function pilha(): HTMLElement {
+  let el = document.getElementById('avisos-no-canto');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'avisos-no-canto';
+    // Só os avisos recebem clique: o espaço vazio da pilha não tampa a tela
+    el.className = 'fixed bottom-8 right-5 z-[80] w-[min(28rem,calc(100vw-2.5rem))] flex flex-col items-end gap-2 pointer-events-none';
+    document.body.appendChild(el);
+  }
+  return el;
+}
+
+/** Mostra o conteúdo na pilha do canto (stay-on-top) */
+export const NoCanto: React.FC<{ children: React.ReactNode }> = ({ children }) => createPortal(children, pilha());
+
+/** Aviso de erro de uma ação, flutuando no canto: fecha no "x" ou sozinho depois de 10 segundos (com dica, só no "x") */
+export const AvisoErro: React.FC<AvisoErroProps> = ({ mensagem, onFechar, tom = 'erro' }) => {
+  const cor = CORES[tom];
   // Em ref para o relógio não reiniciar a cada render de quem usa o aviso
   const fechar = useRef(onFechar);
   fechar.current = onFechar;
@@ -27,20 +58,14 @@ export const AvisoErro: React.FC<AvisoErroProps> = ({ mensagem, onFechar, classN
   }, [mensagem]);
 
   return (
-    <div
-      role="alert"
-      className={`${className} p-3 rounded-lg bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-900 flex items-start gap-2.5 text-xs text-rose-700 dark:text-rose-300`}
-    >
-      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600" />
-      <span className="flex-1 min-w-0 whitespace-pre-line">{mensagem}</span>
-      <button
-        type="button"
-        onClick={onFechar}
-        title="Fechar aviso"
-        className="p-0.5 -mt-0.5 rounded shrink-0 text-rose-400 hover:text-rose-700 hover:bg-rose-100 dark:hover:bg-rose-900/60 cursor-pointer"
-      >
-        <X className="w-3.5 h-3.5" />
-      </button>
-    </div>
+    <NoCanto>
+      <div role="alert" className={`pointer-events-auto max-w-full p-3 rounded-xl shadow-2xl border flex items-start gap-2.5 text-xs ${cor.caixa}`}>
+        <AlertCircle className={`w-4 h-4 shrink-0 mt-0.5 ${cor.icone}`} />
+        <span className="flex-1 min-w-0 whitespace-pre-line">{mensagem}</span>
+        <button type="button" onClick={onFechar} title="Fechar aviso" className={`p-0.5 -mt-0.5 rounded shrink-0 cursor-pointer ${cor.fechar}`}>
+          <X className="w-3.5 h-3.5" />
+        </button>
+      </div>
+    </NoCanto>
   );
 };

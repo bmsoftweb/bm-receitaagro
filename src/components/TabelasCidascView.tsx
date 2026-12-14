@@ -106,7 +106,7 @@ export const TabelasCidascView: React.FC = () => {
             </button>
           </div>
         </div>
-        {erro && <AvisoErro mensagem={erro} onFechar={() => setErro(null)} className="mx-4 my-3 shrink-0" />}
+        {erro && <AvisoErro mensagem={erro} onFechar={() => setErro(null)} />}
 
         <div key={tipo} className={GRADE_AREA}>
           <table className={TABELA}>
