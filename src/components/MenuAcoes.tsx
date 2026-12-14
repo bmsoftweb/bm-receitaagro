@@ -51,6 +51,13 @@ export const BotaoAcao: React.FC<AcaoProps> = ({ icone: Icone, titulo, descricao
   );
 };
 
+/** Ação que não vale para a linha: fica no lugar, em cinza bem claro e sem clique */
+export const Vazio: React.FC<{ icone: LucideIcon; titulo: string }> = ({ icone: Icone, titulo }) => (
+  <span title={`${titulo}: não disponível nesta situação`} className="inline-flex p-1 text-stone-200 dark:text-stone-700">
+    <Icone className="w-3.5 h-3.5" />
+  </span>
+);
+
 /**
  * Botão "..." da coluna Ações que abre as ações da linha num menu. As ações ficam montadas depois
  * da primeira abertura: o menu fecha ao escolher, mas o diálogo que a ação abriu continua aberto.

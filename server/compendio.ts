@@ -258,17 +258,20 @@ export function createCompendioRouter() {
       ultimo = Number(pagina.rows[pagina.rows.length - 1].id);
     }
     const vinculos = await consultar(
-      `SELECT A.ID_BM id_bm, B.ID_MAPA mapa, N.NOME nome, N.REGISTRO_MAPA mapa_novorec FROM REC_DEFENSIVOS_BM A
+      `SELECT A.ID_BM id_bm, B.ID id_def, B.ID_NOVOREC id_novorec, B.ID_CIDASC id_cidasc, B.ID_MAPA mapa, N.NOME nome, N.REGISTRO_MAPA mapa_novorec FROM REC_DEFENSIVOS_BM A
          INNER JOIN REC_DEFENSIVOS B ON B.ID = A.ID_DEF
          INNER JOIN PRODUTOSPRINCIPAL P ON P.ID = A.ID_BM
          LEFT JOIN REC_NOVOREC_DEFENSIVOS N ON N.ID = B.ID_NOVOREC
         WHERE P.RECEITA = 'S'`,
     );
-    const defensivo = new Map<number, { nome: string; mapa: string }[]>();
+    const defensivo = new Map<number, { nome: string; mapa: string; idDef: number; idNovorec: number; idCidasc: number }[]>();
     for (const v of vinculos) {
       const mapa = String(v.mapa_novorec || v.mapa || '').trim();
       const lista = defensivo.get(Number(v.id_bm)) || [];
-      lista.push({ nome: String(v.nome || '').trim() || 'sistema antigo, sem defensivo do compêndio', mapa });
+      lista.push({
+        nome: String(v.nome || '').trim() || 'sistema antigo, sem defensivo do compêndio', mapa,
+        idDef: Number(v.id_def || 0), idNovorec: Number(v.id_novorec || 0), idCidasc: Number(v.id_cidasc || 0),
+      });
       defensivo.set(Number(v.id_bm), lista);
     }
     res.json(produtos.map((p) => ({

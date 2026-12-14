@@ -54,6 +54,10 @@ Regras de cálculo (dose, quantidade, área, numeração, chave do PDF) ficam em
 
 ## Histórico
 
+### 0.0.37
+- Produtos do BM: coluna Ações com o ícone que mostra o defensivo associado (nome, MAPA, código no receituário
+  e código CIDASC); sem defensivo, o ícone fica apagado no lugar.
+
 ### 0.0.36
 - Nova tela Produtos do BM (menu Receituário): só os produtos de receita, com o defensivo associado a cada um
   e filtros de associação e situação.

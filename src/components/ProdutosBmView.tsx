@@ -1,17 +1,45 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Search, RefreshCw, Inbox, ChevronRight } from 'lucide-react';
+import { Search, RefreshCw, Inbox, ChevronRight, Link2 } from 'lucide-react';
 import { get } from '../services/api';
 import { INPUT_CLASS, FIELD_WRAPPER_CLASS } from '../utils/formStyles';
-import { PAINEL, BARRA, BARRA_INFO, BTN_SECUNDARIO, GRADE_AREA, TABELA, TH, TH_INDICADOR, TR, TD, TD_INDICADOR, INDICADOR, TD_VAZIO } from '../utils/listaStyles';
+import { PAINEL, BARRA, BARRA_INFO, BTN_SECUNDARIO, GRADE_AREA, TABELA, TH, TH_INDICADOR, TH_ACOES, TR, TD, TD_INDICADOR, TD_ACOES, INDICADOR, TD_VAZIO } from '../utils/listaStyles';
 import { AvisoErro } from './AvisoErro';
 import { usePaginacao } from './Paginacao';
+import { Modal } from './Modal';
+import { BotaoAcao, Vazio } from './MenuAcoes';
 
 interface ProdutoBm {
   id: number; descricao: string; marca: string; un: string; ativo: boolean;
-  defensivos: { nome: string; mapa: string }[];
+  defensivos: { nome: string; mapa: string; idDef: number; idNovorec: number; idCidasc: number }[];
 }
 
 const SELECT = `${INPUT_CLASS} ${FIELD_WRAPPER_CLASS} w-36`;
+
+/** Defensivo(s) do receituário a que o produto do BM está associado */
+const DefensivosModal: React.FC<{ produto: ProdutoBm; onFechar: () => void }> = ({ produto, onFechar }) => (
+  <Modal isOpen onClose={onFechar} title="Defensivo associado" subtitle={`${produto.id} • ${produto.descricao}`} size="lg">
+    <table className={TABELA}>
+      <thead>
+        <tr>
+          <th className={`${TH} text-left`}>Defensivo</th>
+          <th className={`${TH} text-left w-24`}>MAPA</th>
+          <th className={`${TH} text-right w-28`}>Cód. receituário</th>
+          <th className={`${TH} text-right w-24`}>Cód. CIDASC</th>
+        </tr>
+      </thead>
+      <tbody>
+        {produto.defensivos.map((d) => (
+          <tr key={d.idDef} className={TR}>
+            <td className={TD}>{d.nome}</td>
+            <td className={`${TD} font-mono`}>{d.mapa || '–'}</td>
+            <td className={`${TD} text-right font-mono`}>{d.idNovorec || '–'}</td>
+            <td className={`${TD} text-right font-mono`}>{d.idCidasc || <span className="text-rose-600">sem código</span>}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </Modal>
+);
 
 /** Produtos do BM marcados como de receita, com o defensivo do receituário a que cada um está associado */
 export const ProdutosBmView: React.FC = () => {
@@ -21,6 +49,7 @@ export const ProdutosBmView: React.FC = () => {
   const [busca, setBusca] = useState('');
   const [associado, setAssociado] = useState('');
   const [situacao, setSituacao] = useState('S');
+  const [vendo, setVendo] = useState<ProdutoBm | null>(null);
 
   const carregar = async () => {
     try {
@@ -82,6 +111,7 @@ export const ProdutosBmView: React.FC = () => {
               <th className={`${TH} text-left`}>Defensivo associado</th>
               <th className={`${TH} text-left w-24`}>MAPA</th>
               <th className={`${TH} text-center w-16`}>Ativo</th>
+              <th className={TH_ACOES}>Ações</th>
             </tr>
           </thead>
           <tbody>
@@ -99,15 +129,21 @@ export const ProdutosBmView: React.FC = () => {
                 </td>
                 <td className={`${TD} font-mono`}>{p.defensivos.map((d) => d.mapa).join(' • ')}</td>
                 <td className={`${TD} text-center`}>{p.ativo ? 'Sim' : 'Não'}</td>
+                <td className={TD_ACOES}>
+                  {p.defensivos.length
+                    ? <BotaoAcao icone={Link2} titulo="Defensivo" descricao="ver o defensivo associado" onClick={() => setVendo(p)} />
+                    : <Vazio icone={Link2} titulo="Defensivo" />}
+                </td>
               </tr>
             ))}
             {!carregando && !filtradas.length && (
-              <tr><td colSpan={8} className={TD_VAZIO}><Inbox className="w-6 h-6 mx-auto mb-2" />Nenhum produto.</td></tr>
+              <tr><td colSpan={9} className={TD_VAZIO}><Inbox className="w-6 h-6 mx-auto mb-2" />Nenhum produto.</td></tr>
             )}
           </tbody>
         </table>
       </div>
       {paginacao.rodape}
+      {vendo && <DefensivosModal produto={vendo} onFechar={() => setVendo(null)} />}
     </div>
   );
 };
