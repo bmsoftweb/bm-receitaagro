@@ -246,14 +246,22 @@ export function createCompendioRouter() {
     const id = idParam(req);
     const ids: number[] = [...new Set<number>((req.body?.ids || []).map((x: unknown) => Math.trunc(Number(x))).filter((x: number) => x > 0))];
     const idDef = await ponte(id);
+    // O DBISAM não aceita subconsulta no SET do UPDATE: o MAPA vem antes
+    const mapa = (await consultarUm('SELECT REGISTRO_MAPA mapa FROM REC_NOVOREC_DEFENSIVOS WHERE ID = :id', { id }))?.mapa;
+    const soDigitos = (m: unknown) => String(m ?? '').replace(/\D/g, '').replace(/^0+/, '');
+    let mover: Record<string, any>[] = [];
     if (ids.length) {
       // Vínculo cujo defensivo não existe mais (B.ID nulo) não conta: sai no script abaixo
-      const outro = await consultarUm(
-        `SELECT A.ID_BM id_bm, A.ID_DEF id_def, B.ID_MAPA mapa, N.NOME nome FROM REC_DEFENSIVOS_BM A
+      const outros = await consultar(
+        `SELECT A.ID_BM id_bm, A.ID_DEF id_def, B.ID_MAPA mapa, B.ID_NOVOREC id_novorec, N.NOME nome FROM REC_DEFENSIVOS_BM A
            INNER JOIN REC_DEFENSIVOS B ON B.ID = A.ID_DEF
            LEFT JOIN REC_NOVOREC_DEFENSIVOS N ON N.ID = B.ID_NOVOREC
-          WHERE A.ID_BM IN (${ids.join(',')}) AND A.ID_DEF <> ${sqlInteiro(idDef)} TOP 1`,
+          WHERE A.ID_BM IN (${ids.join(',')}) AND A.ID_DEF <> ${sqlInteiro(idDef)}`,
       );
+      // Linha do sistema antigo (sem defensivo do compêndio) do mesmo MAPA ("01803" = "1803") é o mesmo defensivo: o vínculo vem para cá
+      const mesmo = (o: any) => !o.id_novorec && soDigitos(mapa) !== '' && soDigitos(o.mapa) === soDigitos(mapa);
+      mover = outros.filter(mesmo);
+      const outro = outros.find((o) => !mesmo(o));
       if (outro) {
         // Defensivo sem produto do compêndio (veio do sistema antigo): identifica pelo id e MAPA
         const nome = String(outro.nome || '').trim()
@@ -261,10 +269,9 @@ export function createCompendioRouter() {
         throw new BmapiError(`Produto do BM id ${outro.id_bm} já está associado ao produto: ${nome}`);
       }
     }
-    // O DBISAM não aceita subconsulta no SET do UPDATE: o MAPA vem antes
-    const mapa = (await consultarUm('SELECT REGISTRO_MAPA mapa FROM REC_NOVOREC_DEFENSIVOS WHERE ID = :id', { id }))?.mapa;
     await executarScript([
       `DELETE FROM REC_DEFENSIVOS_BM WHERE ID_DEF = ${sqlInteiro(idDef)}`,
+      ...mover.map((o) => `DELETE FROM REC_DEFENSIVOS_BM WHERE ID_BM = ${sqlInteiro(o.id_bm)} AND ID_DEF = ${sqlInteiro(o.id_def)}`),
       ...(ids.length ? [`DELETE FROM REC_DEFENSIVOS_BM WHERE ID_BM IN (${ids.join(',')}) AND ID_DEF NOT IN (SELECT ID FROM REC_DEFENSIVOS)`] : []),
       ...ids.map((b) => `INSERT INTO REC_DEFENSIVOS_BM (ID_BM, ID_DEF) VALUES (${b}, ${sqlInteiro(idDef)})`),
       `UPDATE REC_DEFENSIVOS SET ID_BM = ${ids.length ? ids[ids.length - 1] : 'NULL'}${mapa ? `, ID_MAPA = ${sqlTexto(mapa)}` : ''}

@@ -54,6 +54,12 @@ Regras de cálculo (dose, quantidade, área, numeração, chave do PDF) ficam em
 
 ## Histórico
 
+### 0.0.34
+- Produtos do ERP do defensivo: o Salvar move para o defensivo atual o produto preso a uma linha do sistema
+  antigo (sem defensivo do compêndio) do mesmo MAPA ("01803" = "1803"), em vez de dar "já está associado".
+- Extração das bulas: dose que muda por praga vira um grupo por dose (antes ficava só na observação), aceita a
+  dose por 100 L quando é a única e não cria grupo sem tratamento.
+
 ### 0.0.33
 - Buscar tratamentos (compêndio próprio): a praga ou cultura que já estava na base do cliente sem ID CIDASC recebe
   o código do compêndio, quando ele foi ligado depois (as bases que estavam fora do ar se corrigem sozinhas).
