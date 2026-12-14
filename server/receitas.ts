@@ -9,7 +9,7 @@ import { lerRecConfig } from './cadastros.js';
 import { SQL_TRATAMENTO, mapearTratamento } from './compendio.js';
 import { transmitirCidasc, bloqueioCidasc, NumeroUsadoSigen } from './cidasc.js';
 import { syncCulturasDoProduto, syncProdutosDaCultura, syncTratamentosDoProduto, syncTratamento } from './novorec.js';
-import { usaCompendioProprio, sincronizarProduto, compendioMudou, sincronizarCultura, SO_TRATAMENTOS_PROPRIOS, ID_TRATAMENTO_PROPRIO, naoConferidos } from './compendioProprio.js';
+import { usaCompendioProprio, sincronizarProduto, compendioMudou, sincronizarCultura, SO_TRATAMENTOS_PROPRIOS, ID_TRATAMENTO_PROPRIO, naoConferidos, carenciaNaoDeterminada } from './compendioProprio.js';
 import {
   doseValida, numeroReceitaFull, chavePdf, tiposAplicacaoLiberados,
 } from '../shared/receita.js';
@@ -607,7 +607,8 @@ export function createReceitasRouter() {
     const tratamentos = rows.map(mapearTratamento);
     // Compêndio próprio: avisa na receita o que o agrônomo da BMsoft ainda não conferiu com a bula
     const pendentes = proprio ? await naoConferidos(tratamentos.map((t) => t.id)) : new Set<number>();
-    res.json(tratamentos.map((t) => ({ ...t, naoConferido: pendentes.has(t.id) })));
+    const semDias = proprio ? await carenciaNaoDeterminada(tratamentos.map((t) => t.id)) : new Set<number>();
+    res.json(tratamentos.map((t) => ({ ...t, naoConferido: pendentes.has(t.id), carenciaNd: semDias.has(t.id) })));
   }));
 
   /** Equipamento de aplicação é o único texto do tratamento editável na receita */

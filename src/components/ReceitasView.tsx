@@ -211,7 +211,7 @@ const Assistente: React.FC<{ receita: Receita; apoio: Apoio; item: ProdutoLocal 
       dose: t.doseMaxima || t.doseMinima, idUnDose, calda: t.volumeCalda, nrAplic: t.minimoAplicacoes || 1,
       idUnQtd,
       idUnArea: apoio.unCidasc.find((u) => u.sigla.toUpperCase() === 'HA')?.id || 0,
-      carencia: t.intervaloSeguranca ? `${t.intervaloSeguranca} DIAS` : '',
+      carencia: t.intervaloSeguranca ? `${t.intervaloSeguranca} DIAS` : t.carenciaNd ? 'NÃO DETERMINADA' : '',
       aplicacao: textoAplicacoes(t.minimoAplicacoes, t.maximoAplicacoes, t.localAplicacao).slice(0, 120),
       aplicacaoLiberado: '',
     }));
@@ -336,7 +336,7 @@ const Assistente: React.FC<{ receita: Receita; apoio: Apoio; item: ProdutoLocal 
             itens={tratamentos.map((x) => ({
               id: x.id,
               titulo: <>Dose {formatDecimal(x.doseMinima, 4)} a {formatDecimal(x.doseMaxima, 4)} {x.unidadeAplicacao} • calda {x.volumeCalda || '–'} L/ha • {x.minimoAplicacoes}–{x.maximoAplicacoes} aplicações</>,
-              detalhe: <>{x.localAplicacao} {x.modalidadeAplicacao && `• ${x.modalidadeAplicacao}`} • carência {x.intervaloSeguranca} dias • {x.classificacaoToxicologica} {x.estadosRestritos && <span className="text-rose-600">• restrito em {x.estadosRestritos}</span>}{x.naoConferido && <span className="text-amber-600"> • ainda não conferido com a bula</span>}</>,
+              detalhe: <>{x.localAplicacao} {x.modalidadeAplicacao && `• ${x.modalidadeAplicacao}`} • {x.intervaloSeguranca ? `carência ${x.intervaloSeguranca} dias` : x.carenciaNd ? 'carência não determinada' : 'carência 0 dias'} • {x.classificacaoToxicologica} {x.estadosRestritos && <span className="text-rose-600">• restrito em {x.estadosRestritos}</span>}{x.naoConferido && <span className="text-amber-600"> • ainda não conferido com a bula</span>}</>,
             }))}
           />
         </>

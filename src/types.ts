@@ -77,6 +77,8 @@ export interface Tratamento {
   restricaoAplicacao: string;
   /** Compêndio próprio: lido da bula e ainda não conferido pela BMsoft */
   naoConferido?: boolean;
+  /** Bula sem carência em dias (N.D./UNA) */
+  carenciaNd?: boolean;
 }
 
 export interface ProdutoReceita {

@@ -54,6 +54,10 @@ Regras de cálculo (dose, quantidade, área, numeração, chave do PDF) ficam em
 
 ## Histórico
 
+### 0.0.39
+- Receita: tratamento cuja bula não fixa carência em dias (N.D./UNA) traz a carência "NÃO DETERMINADA"
+  em vez de deixar em branco; o assistente mostra "carência não determinada" em vez de "0 dias".
+
 ### 0.0.38
 - Layout no padrão BMsoft: campos com moldura arredondada e barra à esquerda (âmbar obrigatório, verde opcional),
   fundo azul fraco e foco com moldura de 2px; selects com lista arredondada e seta em chevron.

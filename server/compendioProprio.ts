@@ -308,3 +308,12 @@ export async function naoConferidos(idsLocais: number[]): Promise<Set<number>> {
   const pendentes = new Set(linhas.map((l) => Number(l.id)));
   return new Set(proprios.filter((id) => pendentes.has(id % ID_TRATAMENTO_PROPRIO)));
 }
+
+/** Tratamentos cuja bula não fixa carência em dias (N.D./UNA): no receituário ficam com 0 */
+export async function carenciaNaoDeterminada(idsLocais: number[]): Promise<Set<number>> {
+  const proprios = idsLocais.filter((id) => id >= ID_TRATAMENTO_PROPRIO && id < ID_TRATAMENTO_MANUAL);
+  if (!proprios.length) return new Set();
+  const [linhas] = await pool.query<any[]>('SELECT id FROM compendio_tratamentos WHERE carencia_dias IS NULL AND id IN (?)', [proprios.map((id) => id % ID_TRATAMENTO_PROPRIO)]);
+  const nd = new Set(linhas.map((l) => Number(l.id)));
+  return new Set(proprios.filter((id) => nd.has(id % ID_TRATAMENTO_PROPRIO)));
+}
