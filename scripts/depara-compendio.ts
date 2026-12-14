@@ -50,6 +50,8 @@ export function casadorCulturas(catalogo: Item[]) {
     const exato = achar(n);
     if (exato) return [exato, 'exato'];
     if (/\bTODAS?\b|\bQUALQUER CULTURA\b|\bTODOS OS CULTIVOS\b/.test(n)) return [porNome.get('TODAS') || null, 'todas'];
+    // Iscas formicidas: a bula dá o formigueiro no lugar da cultura ("Formigueiros (quenquenzeiros)", "Não se aplica (uso em formigueiros)")
+    if (/FORMIG|\bSAUVA|QUENQUE/.test(n)) return [porNome.get('FORMIGAS') || null, 'formigas'];
     // Tira o que vem entre parênteses e as variantes (OGM, plantio direto...) para achar a cultura-base
     const base = n.replace(/\(.*$/, '').replace(/\b(OGM|GM|GENETICAMENTE|TRANSGENIC\w*|RESISTENTE|TOLERANTE|CONVENCIONAL|PLANTIO DIRETO|RR\d*|BT)\b.*$/, '').trim();
     const prefixo = nomes.find((k) => `${base} `.startsWith(`${k} `));
