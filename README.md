@@ -54,6 +54,10 @@ Regras de cálculo (dose, quantidade, área, numeração, chave do PDF) ficam em
 
 ## Histórico
 
+### 0.0.35
+- Produtos do ERP do defensivo: o Salvar não dá mais "já está associado"; o produto que estava em outro
+  defensivo sai de lá e fica no defensivo da tela.
+
 ### 0.0.34
 - Produtos do ERP do defensivo: o Salvar move para o defensivo atual o produto preso a uma linha do sistema
   antigo (sem defensivo do compêndio) do mesmo MAPA ("01803" = "1803"), em vez de dar "já está associado".

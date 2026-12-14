@@ -248,31 +248,13 @@ export function createCompendioRouter() {
     const idDef = await ponte(id);
     // O DBISAM não aceita subconsulta no SET do UPDATE: o MAPA vem antes
     const mapa = (await consultarUm('SELECT REGISTRO_MAPA mapa FROM REC_NOVOREC_DEFENSIVOS WHERE ID = :id', { id }))?.mapa;
-    const soDigitos = (m: unknown) => String(m ?? '').replace(/\D/g, '').replace(/^0+/, '');
-    let mover: Record<string, any>[] = [];
-    if (ids.length) {
-      // Vínculo cujo defensivo não existe mais (B.ID nulo) não conta: sai no script abaixo
-      const outros = await consultar(
-        `SELECT A.ID_BM id_bm, A.ID_DEF id_def, B.ID_MAPA mapa, B.ID_NOVOREC id_novorec, N.NOME nome FROM REC_DEFENSIVOS_BM A
-           INNER JOIN REC_DEFENSIVOS B ON B.ID = A.ID_DEF
-           LEFT JOIN REC_NOVOREC_DEFENSIVOS N ON N.ID = B.ID_NOVOREC
-          WHERE A.ID_BM IN (${ids.join(',')}) AND A.ID_DEF <> ${sqlInteiro(idDef)}`,
-      );
-      // Linha do sistema antigo (sem defensivo do compêndio) do mesmo MAPA ("01803" = "1803") é o mesmo defensivo: o vínculo vem para cá
-      const mesmo = (o: any) => !o.id_novorec && soDigitos(mapa) !== '' && soDigitos(o.mapa) === soDigitos(mapa);
-      mover = outros.filter(mesmo);
-      const outro = outros.find((o) => !mesmo(o));
-      if (outro) {
-        // Defensivo sem produto do compêndio (veio do sistema antigo): identifica pelo id e MAPA
-        const nome = String(outro.nome || '').trim()
-          || `defensivo id ${outro.id_def} sem produto do compêndio${String(outro.mapa || '').trim() ? ` (MAPA ${String(outro.mapa).trim()})` : ''}`;
-        throw new BmapiError(`Produto do BM id ${outro.id_bm} já está associado ao produto: ${nome}`);
-      }
-    }
     await executarScript([
       `DELETE FROM REC_DEFENSIVOS_BM WHERE ID_DEF = ${sqlInteiro(idDef)}`,
-      ...mover.map((o) => `DELETE FROM REC_DEFENSIVOS_BM WHERE ID_BM = ${sqlInteiro(o.id_bm)} AND ID_DEF = ${sqlInteiro(o.id_def)}`),
-      ...(ids.length ? [`DELETE FROM REC_DEFENSIVOS_BM WHERE ID_BM IN (${ids.join(',')}) AND ID_DEF NOT IN (SELECT ID FROM REC_DEFENSIVOS)`] : []),
+      // Produto do ERP fica num defensivo só: o que estiver associado a outro sai de lá e vem para este
+      ...(ids.length ? [
+        `DELETE FROM REC_DEFENSIVOS_BM WHERE ID_BM IN (${ids.join(',')})`,
+        `UPDATE REC_DEFENSIVOS SET ID_BM = NULL WHERE ID_BM IN (${ids.join(',')}) AND ID <> ${sqlInteiro(idDef)}`,
+      ] : []),
       ...ids.map((b) => `INSERT INTO REC_DEFENSIVOS_BM (ID_BM, ID_DEF) VALUES (${b}, ${sqlInteiro(idDef)})`),
       `UPDATE REC_DEFENSIVOS SET ID_BM = ${ids.length ? ids[ids.length - 1] : 'NULL'}${mapa ? `, ID_MAPA = ${sqlTexto(mapa)}` : ''}
         WHERE ID = ${sqlInteiro(idDef)}`,
