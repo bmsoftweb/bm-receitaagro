@@ -54,6 +54,10 @@ Regras de cálculo (dose, quantidade, área, numeração, chave do PDF) ficam em
 
 ## Histórico
 
+### 0.0.41
+- Buscar altitude: voltou a funcionar, agora pelo OpenTopoData, com o open-elevation de reserva; se os dois
+  falharem, avisa e mantém o valor do campo, em vez de preencher 0.
+
 ### 0.0.40
 - De-para do compêndio: culturas de formigueiro ("Formigueiros (quenquenzeiros)", "uso em formigueiros")
   casam com a cultura FORMIGAS (iscas formicidas).

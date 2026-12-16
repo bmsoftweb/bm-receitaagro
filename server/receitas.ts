@@ -264,20 +264,29 @@ export function createReceitasRouter() {
     });
   }));
 
-  /** Altitude pela API open-elevation (a mesma do Delphi) */
+  /** Altitude: OpenTopoData; se falhar, open-elevation (a do Delphi, que sai do ar com frequência) */
   r.get('/receitas/altitude', rota(async (req, res) => {
     const lat = Number(req.query.lat);
     const lon = Number(req.query.lon);
     if (!Number.isFinite(lat) || !Number.isFinite(lon)) throw new BmapiError('Coordenadas inválidas.');
-    try {
-      const resp = await fetch(`https://api.open-elevation.com/api/v1/lookup?locations=${lat.toFixed(6)},${lon.toFixed(6)}`, {
-        signal: AbortSignal.timeout(15_000),
-      });
-      const data: any = await resp.json();
-      res.json({ altitude: Math.round(Number(data?.results?.[0]?.elevation) || 0) });
-    } catch {
-      throw new BmapiError('Não foi possível consultar a altitude agora. Informe manualmente.', 503);
+    const ponto = `${lat.toFixed(6)},${lon.toFixed(6)}`;
+    for (const url of [
+      `https://api.opentopodata.org/v1/srtm30m?locations=${ponto}`,
+      `https://api.open-elevation.com/api/v1/lookup?locations=${ponto}`,
+    ]) {
+      try {
+        const resp = await fetch(url, { signal: AbortSignal.timeout(8_000) });
+        const data: any = await resp.json();
+        const altitude = data?.results?.[0]?.elevation;
+        // Fora do ar responde JSON sem resultado: não pode virar altitude 0
+        if (!resp.ok || typeof altitude !== 'number') throw new Error(`HTTP ${resp.status}`);
+        res.json({ altitude: Math.round(altitude) });
+        return;
+      } catch (e: any) {
+        console.warn(`[altitude] ${new URL(url).host}: ${e.message}`);
+      }
     }
+    throw new BmapiError('Não foi possível consultar a altitude agora. Informe manualmente.', 503);
   }));
 
   // ======================= Lista e cabeçalho =======================
