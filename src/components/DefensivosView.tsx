@@ -8,6 +8,7 @@ import { Modal } from './Modal';
 import { AvisoErro } from './AvisoErro';
 import { toast } from './Toast';
 import { ConfirmModal } from './ConfirmModal';
+import { Toggle } from './Toggle';
 import { useProgresso, ProgressoModal } from './ProgressoModal';
 import { Andamento } from '../services/api';
 import { NumberField } from './NumberField';
@@ -289,6 +290,8 @@ export const DefensivosView: React.FC = () => {
   const [duplicados, setDuplicados] = useState<{ produtos: number; linhas: number; conflitos: number } | null>(null);
   const progresso = useProgresso();
   const [confirmarTodos, setConfirmarTodos] = useState(false);
+  // Padrão: só os defensivos que mudaram no compêndio desde a última busca
+  const [soAlterados, setSoAlterados] = useState(true);
   const [lote, setLote] = useState<Andamento | null>(null);
   const parar = useRef(false);
 
@@ -299,7 +302,7 @@ export const DefensivosView: React.FC = () => {
     parar.current = false;
     try {
       setLote({ etapa: 'Lendo os defensivos', feitos: 0, total: 0 });
-      const defs = await get<{ id: number; nome: string }[]>('/api/defensivos/ativos');
+      const defs = await get<{ id: number; nome: string }[]>(`/api/defensivos/ativos${soAlterados ? '?alterados=S' : ''}`);
       let feitos = 0, tratamentos = 0, erros = 0, seguidos = 0;
       for (const d of defs) {
         if (parar.current) break;
@@ -442,8 +445,16 @@ export const DefensivosView: React.FC = () => {
       {confirmarTodos && (
         <ConfirmModal
           titulo="Buscar tratamentos"
-          mensagem={<>Buscar no compêndio os tratamentos de <strong>todos os defensivos ativos</strong>? São milhares de produtos e pode levar horas; dá para parar a qualquer momento e o que já foi feito fica gravado.</>}
+          mensagem={<>
+            Buscar no compêndio os tratamentos dos defensivos ativos? Dá para parar a qualquer momento e o que já foi feito fica gravado.
+            <label className="flex items-center gap-2 mt-3 cursor-pointer">
+              <Toggle checked={soAlterados} onChange={setSoAlterados} />
+              <span>Só os que mudaram no compêndio desde a última busca{soAlterados ? '' : ' (desligado: todos, pode levar horas)'}</span>
+            </label>
+          </>}
           textoConfirmar="Buscar tratamentos"
+          neutro
+          icone={CloudDownload}
           onConfirmar={buscarTodos}
           onCancelar={() => setConfirmarTodos(false)}
         />

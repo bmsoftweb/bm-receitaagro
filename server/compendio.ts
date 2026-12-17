@@ -5,7 +5,7 @@ import {
 } from './bmapi.js';
 import { rota, rotaProgresso, texto, maiusculo, idParam, busca, semAcento } from './util.js';
 import { atualizarCatalogo, acertarTabelas, buscarTratamentosDoProduto } from './novorec.js';
-import { usaCompendioProprio, atualizarCatalogoProprio, sincronizarProduto, ID_PRODUTO_PROPRIO, SO_TRATAMENTOS_PROPRIOS } from './compendioProprio.js';
+import { usaCompendioProprio, atualizarCatalogoProprio, sincronizarProduto, precisamSincronizar, ID_PRODUTO_PROPRIO, SO_TRATAMENTOS_PROPRIOS } from './compendioProprio.js';
 import { atualizarTabelasCidasc } from './cidasc.js';
 
 /**
@@ -386,18 +386,23 @@ export function createCompendioRouter() {
     res.json({ ok: true });
   }));
 
-  /** Defensivos ativos, para o "Buscar tratamentos" de todos (a tela chama um por um) */
-  r.get('/defensivos/ativos', rota(async (_req, res) => {
+  /** Defensivos ativos, para o "Buscar tratamentos" de todos (a tela chama um por um); alterados=S: só os que mudaram no compêndio */
+  r.get('/defensivos/ativos', rota(async (req, res) => {
     const linhas: any[] = [];
     for (let ultimo = -1; ;) {
-      const pagina = await consultarComLimite(`SELECT ID id, NOME nome, ATIVO ativo FROM REC_NOVOREC_DEFENSIVOS WHERE ID > ${ultimo} ORDER BY id TOP 500`);
+      const pagina = await consultarComLimite(`SELECT ID id, NOME nome, ATIVO ativo, REGISTRO_MAPA mapa, DATAHORA_API desde FROM REC_NOVOREC_DEFENSIVOS WHERE ID > ${ultimo} ORDER BY id TOP 500`);
       if (pagina.truncated) throw new BmapiError('A bmAPI cortou a leitura dos defensivos.');
       linhas.push(...pagina.rows);
       if (pagina.rows.length < 500) break;
       ultimo = Number(pagina.rows[pagina.rows.length - 1].id);
     }
+    let ativos = linhas.filter((d) => d.ativo !== false);
+    if (req.query.alterados === 'S' && usaCompendioProprio()) {
+      const precisam = await precisamSincronizar(ativos.map((d) => ({ id: Number(d.id), mapa: d.mapa, desde: d.desde })));
+      ativos = ativos.filter((d) => precisam.has(Number(d.id)));
+    }
     // Lido por ID (paginação); processado na ordem de nome, igual à lista da tela
-    res.json(linhas.filter((d) => d.ativo !== false).map((d) => ({ id: Number(d.id), nome: String(d.nome || '').trim() }))
+    res.json(ativos.map((d) => ({ id: Number(d.id), nome: String(d.nome || '').trim() }))
       .sort((a, b) => (a.nome < b.nome ? -1 : a.nome > b.nome ? 1 : a.id - b.id)));
   }));
 

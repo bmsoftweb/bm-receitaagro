@@ -55,6 +55,14 @@ Regras de cálculo (dose, quantidade, área, numeração, chave do PDF) ficam em
 
 ## Histórico
 
+### 0.0.44
+- Assinatura digital da receita com o certificado A1 (.pfx) do profissional: anexado no cadastro de Profissionais (senha
+  guardada criptografada) e guardado no MySQL central (`receitaagro.profissionais_certificados`).
+- Imprimir com certificado: gera o PDF, assina, guarda (`receitaagro.receitas_pdf`), baixa e manda imprimir; sem certificado,
+  continua a impressão da tela. Ícone "Assinar" nas ações das receitas (assina, baixa e guarda, sem imprimir).
+- Selo "Documento assinado digitalmente" no PDF, acima da linha de assinatura do técnico.
+- Buscar tratamentos de todos os defensivos: por padrão só os que mudaram no compêndio desde a última busca.
+
 ### 0.0.43
 - UN a adquirir (CIDASC) compatível com a UN da dose: dose em peso aceita G, KG, MG ou T; em volume, L, ML e afins;
   em contagem (armadilhas, pastilhas, sachês…), UN. A lista só mostra as que combinam e a unidade se ajusta ao escolher

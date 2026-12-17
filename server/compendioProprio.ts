@@ -205,21 +205,50 @@ export async function sincronizarProduto(idLocal: number, idCultura = 0): Promis
 }
 
 /**
- * O produto precisa sincronizar de novo? Só se o compêndio (produto, tratamentos ou de-para) mudou
- * depois da última sincronização: regravar todos os tratamentos leva vários segundos no DBISAM.
+ * Última mudança no compêndio de cada produto (MAPA): o produto, os tratamentos e o de-para só das
+ * culturas e pragas que ele usa (um ajuste de de-para não refaz todos os produtos).
  * As datas do MySQL e o DATAHORA_API estão no horário de Brasília.
+ */
+async function ultimasMudancas(mapa?: string): Promise<Map<string, string>> {
+  const [linhas] = await pool.query<any[]>(
+    `SELECT p.registro_mapa m, GREATEST(p.atualizado_em, COALESCE(MAX(GREATEST(t.atualizado_em,
+              COALESCE(dc.atualizado_em, t.atualizado_em), COALESCE(dp.atualizado_em, t.atualizado_em))), p.atualizado_em)) v
+       FROM compendio_produtos p
+       LEFT JOIN compendio_tratamentos t ON t.produto_id = p.id
+       LEFT JOIN compendio_depara_culturas dc ON dc.nome = t.cultura
+       LEFT JOIN compendio_depara_pragas dp ON dp.praga_comum = COALESCE(t.praga_comum, '') AND dp.praga_cientifico = COALESCE(t.praga_cientifico, '')
+      WHERE p.ativo = 1 ${mapa ? 'AND p.registro_mapa = ?' : ''}
+      GROUP BY p.id`,
+    mapa ? [mapa] : [],
+  );
+  const r = new Map<string, string>();
+  for (const l of linhas) {
+    const m = mapaLimpo(l.m);
+    if (String(l.v) > (r.get(m) || '')) r.set(m, String(l.v));
+  }
+  return r;
+}
+
+const dataHora = (d: unknown) => String(d ?? '').replace('T', ' ').slice(0, 19);
+
+/**
+ * O produto precisa sincronizar de novo? Só se o compêndio mudou depois da última sincronização:
+ * regravar todos os tratamentos leva vários segundos no DBISAM.
  */
 export async function compendioMudou(mapa: unknown, desde: unknown): Promise<boolean> {
   if (!desde) return true;
-  const [[r]] = await pool.query<any[]>(
-    `SELECT GREATEST(p.atualizado_em,
-              COALESCE((SELECT MAX(atualizado_em) FROM compendio_tratamentos WHERE produto_id = p.id), p.atualizado_em),
-              (SELECT MAX(atualizado_em) FROM compendio_depara_culturas),
-              (SELECT MAX(atualizado_em) FROM compendio_depara_pragas)) v
-       FROM compendio_produtos p WHERE p.registro_mapa = ?`,
-    [mapaLimpo(mapa)],
-  );
-  return !!r && String(r.v) > String(desde).replace('T', ' ').slice(0, 19);
+  const v = (await ultimasMudancas(mapaLimpo(mapa))).get(mapaLimpo(mapa));
+  return !!v && v > dataHora(desde);
+}
+
+/** Dos defensivos (id, MAPA, DATAHORA_API), os que precisam sincronizar: nunca sincronizados ou com o compêndio alterado */
+export async function precisamSincronizar(defs: { id: number; mapa: unknown; desde: unknown }[]): Promise<Set<number>> {
+  const mudancas = await ultimasMudancas();
+  return new Set(defs.filter((d) => {
+    if (!d.desde) return true;
+    const v = mudancas.get(mapaLimpo(d.mapa));
+    return !!v && v > dataHora(d.desde);
+  }).map((d) => d.id));
 }
 
 /** IDs e MAPA de todos os defensivos locais (a bmAPI corta leituras grandes: páginas de 500) */

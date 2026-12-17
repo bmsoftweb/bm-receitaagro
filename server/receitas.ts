@@ -6,6 +6,7 @@ import {
 } from './bmapi.js';
 import { rota, texto, idParam, busca } from './util.js';
 import { lerRecConfig } from './cadastros.js';
+import { receitaAssinada, guardarPdf } from './assinatura.js';
 import { SQL_TRATAMENTO, mapearTratamento } from './compendio.js';
 import { transmitirCidasc, bloqueioCidasc, NumeroUsadoSigen } from './cidasc.js';
 import { syncCulturasDoProduto, syncProdutosDaCultura, syncTratamentosDoProduto, syncTratamento } from './novorec.js';
@@ -738,9 +739,31 @@ export function createReceitasRouter() {
   }));
 
   // ======================= Impressão =======================
-  /** Dados do receita.fr3: receita, produtos com tratamento, praga, profissional, cliente e empresa */
   r.get('/receitas/:id/impressao', rota(async (req, res) => {
+    res.json(await dadosImpressao(idParam(req)));
+  }));
+
+  /** Chamado depois de imprimir: grava a chave do PDF/QR code e marca como impressa */
+  r.post('/receitas/:id/impressa', rota(async (req, res) => {
+    await marcarImpressa(idParam(req));
+    res.json({ ok: true });
+  }));
+
+  /** PDF da receita assinado com o certificado do profissional: guarda e marca como impressa, como o Imprimir */
+  r.post('/receitas/:id/assinar', rota(async (req, res) => {
     const id = idParam(req);
+    const dados = await dadosImpressao(id);
+    const { pdf, titular } = await receitaAssinada(dados, Number(dados.receita.idProf));
+    await guardarPdf(id, pdf, titular);
+    await marcarImpressa(id);
+    res.type('application/pdf').set('Content-Disposition', `attachment; filename="receita-${dados.receita.numeroReceitaFull || id}.pdf"`).send(pdf);
+  }));
+
+  return r;
+}
+
+/** Dados do receita.fr3: receita, produtos com tratamento, praga, profissional, cliente e empresa */
+async function dadosImpressao(id: number) {
     const rec = await carregarReceita(id);
     const produtos = await produtosDaReceita(id);
     if (!produtos.length) throw new BmapiError('Receita sem produtos.');
@@ -782,23 +805,18 @@ export function createReceitasRouter() {
       { id: config.idEmpresa },
     );
     const limpa = (o: Record<string, any> | null) => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [k, s(v)]));
-    res.json({
+    return {
       receita: { ...mapearReceita(atual), obs9: s(atual.obs9), chavePdf: s(atual.chave_ftp) || chavePdf(s(atual.numero_art), n(atual.numero_receita)) },
       produtos: itens,
       profissional: limpa(prof),
       cliente: limpa(cli),
       empresa: limpa(emp),
-    });
-  }));
+    };
+}
 
-  /** Chamado depois de imprimir: grava a chave do PDF/QR code e marca como impressa */
-  r.post('/receitas/:id/impressa', rota(async (req, res) => {
-    const id = idParam(req);
+/** Grava a chave do PDF/QR code e marca como impressa */
+async function marcarImpressa(id: number) {
     const rec = await carregarReceita(id);
     const chave = s(rec.chave_ftp) || chavePdf(s(rec.numero_art), n(rec.numero_receita));
     await executar("UPDATE REC_RECEITAS SET STATUS_IMP = 'I', CHAVE_FTP = :chave WHERE ID = :id", { chave, id });
-    res.json({ ok: true });
-  }));
-
-  return r;
 }

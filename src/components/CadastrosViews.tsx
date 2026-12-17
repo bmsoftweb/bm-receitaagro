@@ -1,10 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import { Star, Power, ExternalLink, Search, Loader2 } from 'lucide-react';
+import { Star, Power, ExternalLink, Search, Loader2, FileKey, Upload, Trash2 } from 'lucide-react';
 import { get, send, qs } from '../services/api';
 import { Cadastro } from './Cadastro';
 import { Opcao } from '../types';
 import { formatDoc, formatFone, formatDateBR } from '../utils/formatters';
 import { INPUT_CLASS, LABEL_CLASS, FIELD_WRAPPER_CLASS } from '../utils/formStyles';
+import { BTN_PRIMARIO, BTN_SECUNDARIO } from '../utils/listaStyles';
+import { AvisoErro } from './AvisoErro';
+import { toast } from './Toast';
+import { ConfirmModal } from './ConfirmModal';
 
 const salvarRest = (base: string) => async (item: { id?: number }) => {
   await send(item.id ? 'PUT' : 'POST', item.id ? `${base}/${item.id}` : base, item);
@@ -18,8 +22,93 @@ const simNao = (v: boolean) => (v ? 'Sim' : '–');
 interface Profissional {
   id: number; nome: string; cpf: string; titulo: string; registro: string; endereco: string; bairro: string; cep: string;
   cidade: string; uf: string; fone: string; celular: string; cidascCodigo: string; sigenCreasc: string; sigenUsuario: string;
-  sigenSenha?: string; responsavelLegal: boolean; ultimaReceita: number; anoAtual: number;
+  sigenSenha?: string; responsavelLegal: boolean; ultimaReceita: number; anoAtual: number; certificadoValidade?: string;
 }
+
+/** Certificado digital A1 (.pfx) do profissional, usado no "Assinar" das receitas */
+const CertificadoProfissional: React.FC<{ id?: number }> = ({ id }) => {
+  const [info, setInfo] = useState<{ titular: string; documento: string; validade: string } | null | undefined>(undefined);
+  const [arquivo, setArquivo] = useState<File | null>(null);
+  const [senha, setSenha] = useState('');
+  const [ocupado, setOcupado] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const [remover, setRemover] = useState(false);
+  useEffect(() => { if (id) get(`/api/profissionais/${id}/certificado`).then(setInfo).catch((e) => setErro(e.message)); }, [id]);
+
+  if (!id) return <div className="border-t border-stone-200 dark:border-stone-800 pt-3 text-xs text-stone-500">Grave o profissional para anexar o certificado digital (.pfx).</div>;
+
+  const enviar = async () => {
+    if (!arquivo) return setErro('Escolha o arquivo .pfx do certificado.');
+    setOcupado(true);
+    try {
+      const b64 = await new Promise<string>((ok, falha) => {
+        const r = new FileReader();
+        r.onload = () => ok(String(r.result).split(',')[1] || '');
+        r.onerror = () => falha(new Error('Não foi possível ler o arquivo.'));
+        r.readAsDataURL(arquivo);
+      });
+      setInfo(await send('PUT', `/api/profissionais/${id}/certificado`, { arquivo: b64, senha }));
+      setArquivo(null);
+      setSenha('');
+      toast('Certificado digital gravado.');
+    } catch (e: any) {
+      setErro(e.message);
+    } finally {
+      setOcupado(false);
+    }
+  };
+  const confirmarRemocao = async () => {
+    setOcupado(true);
+    try {
+      await send('DELETE', `/api/profissionais/${id}/certificado`);
+      setInfo(null);
+      setRemover(false);
+      toast('Certificado digital removido.');
+    } catch (e: any) {
+      setErro(e.message);
+    } finally {
+      setOcupado(false);
+    }
+  };
+
+  return (
+    <div className="border-t border-stone-200 dark:border-stone-800 pt-3 space-y-2">
+      <div className="flex items-center gap-2 text-xs font-semibold text-stone-700 dark:text-stone-200"><FileKey className="w-4 h-4" />Certificado digital (assinatura das receitas)</div>
+      {info === undefined ? <div className="text-xs text-stone-400"><Loader2 className="w-3.5 h-3.5 animate-spin inline" /> Carregando…</div>
+        : info ? (
+          <div className="flex items-center gap-3 text-xs">
+            <div className="flex-1">
+              <b>{info.titular}</b>{info.documento && <> • CPF {formatDoc(info.documento)}</>} • válido até <b>{formatDateBR(info.validade)}</b>
+            </div>
+            <button type="button" disabled={ocupado} onClick={() => setRemover(true)} className={BTN_SECUNDARIO}><Trash2 className="w-3.5 h-3.5" />Remover</button>
+          </div>
+        ) : <div className="text-xs text-stone-500">Sem certificado: o "Assinar" das receitas deste profissional fica indisponível.</div>}
+      <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+        <div className="sm:col-span-2">
+          <label className={LABEL_CLASS}>{info ? 'Trocar o certificado (.pfx)' : 'Arquivo do certificado (.pfx)'}</label>
+          <label className={`${INPUT_CLASS} ${FIELD_WRAPPER_CLASS} flex items-center gap-2 cursor-pointer truncate`}>
+            <Upload className="w-3.5 h-3.5 shrink-0 text-stone-400" />
+            <span className={`truncate ${arquivo ? '' : 'text-stone-400'}`}>{arquivo ? arquivo.name : 'Escolher arquivo…'}</span>
+            <input type="file" accept=".pfx,.p12,application/x-pkcs12" className="hidden" onChange={(e) => setArquivo(e.target.files?.[0] || null)} />
+          </label>
+        </div>
+        <div>
+          <label className={LABEL_CLASS}>Senha do certificado</label>
+          <input type="password" autoComplete="new-password" value={senha} onChange={(e) => setSenha(e.target.value)} onFocus={(e) => e.target.select()} className={`${INPUT_CLASS} ${FIELD_WRAPPER_CLASS}`} />
+        </div>
+        <button type="button" disabled={ocupado || !arquivo} onClick={enviar} className={`${BTN_PRIMARIO} justify-center`}>
+          {ocupado ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileKey className="w-3.5 h-3.5" />}Gravar certificado
+        </button>
+      </div>
+      <div className="text-[11px] text-stone-400">A senha fica guardada criptografada, para assinar com um clique.</div>
+      {erro && <AvisoErro mensagem={erro} onFechar={() => setErro(null)} />}
+      {remover && (
+        <ConfirmModal titulo="Remover certificado" mensagem={<>Remover o certificado digital de <strong>{info?.titular}</strong>? As receitas deste profissional não poderão mais ser assinadas até anexar outro.</>}
+          textoConfirmar="Remover" processando={ocupado} onConfirmar={confirmarRemocao} onCancelar={() => setRemover(false)} />
+      )}
+    </div>
+  );
+};
 
 export const ProfissionaisView: React.FC = () => (
   <Cadastro<Profissional>
@@ -36,6 +125,7 @@ export const ProfissionaisView: React.FC = () => (
       { titulo: 'Cód. CIDASC', valor: (p) => p.cidascCodigo, classe: 'text-right font-mono' },
       { titulo: 'Resp. legal', valor: (p) => simNao(p.responsavelLegal), classe: 'text-center' },
       { titulo: 'Últ. receita', valor: (p) => (p.ultimaReceita ? `${p.ultimaReceita}/${p.anoAtual}` : '–'), classe: 'text-right font-mono' },
+      { titulo: 'Certificado até', valor: (p) => (p.certificadoValidade ? formatDateBR(p.certificadoValidade) : '–'), classe: 'text-center' },
     ]}
     campos={[
       { chave: 'nome', rotulo: 'Nome', obrigatorio: true, max: 50, maiusculo: true, largura: 3 },
@@ -57,6 +147,7 @@ export const ProfissionaisView: React.FC = () => (
     novo={() => ({ nome: '', cpf: '', titulo: '', registro: '', endereco: '', bairro: '', cep: '', cidade: '', uf: 'SC', fone: '', celular: '', cidascCodigo: '', sigenCreasc: '', sigenUsuario: '', sigenSenha: '' })}
     salvar={salvarRest('/api/profissionais')}
     excluir={excluirRest('/api/profissionais')}
+    extraFormulario={(item) => <CertificadoProfissional id={item.id} />}
     acoes={[{
       icone: Star, titulo: 'Responsável legal', descricao: 'marcar como responsável legal da empresa', tom: 'verde',
       executar: async (p) => { await send('PUT', `/api/profissionais/${p.id}/responsavel`); return `${p.nome} é o responsável legal.`; },

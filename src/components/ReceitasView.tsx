@@ -2,9 +2,9 @@ import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'rea
 import { createPortal } from 'react-dom';
 import {
   Plus, Pencil, Trash2, Printer, RefreshCw, Loader2, Save, ChevronRight, Lock, Inbox, MapPin,
-  Mountain, ArrowLeft, ArrowRight, Check, CloudDownload, ExternalLink, Map as IconeMapa, Send, Ban, Copy, ClipboardPaste, AlertTriangle,
+  Mountain, ArrowLeft, ArrowRight, Check, CloudDownload, ExternalLink, Map as IconeMapa, Send, Ban, Copy, ClipboardPaste, AlertTriangle, FileSignature,
 } from 'lucide-react';
-import { get, send, qs } from '../services/api';
+import { get, send, qs, getBlob } from '../services/api';
 import { Opcao, Receita, ProdutoReceita, Tratamento } from '../types';
 import { formatDateBR, formatDecimal, formatDoc, hojeISO } from '../utils/formatters';
 import { INPUT_CLASS, LABEL_CLASS, FIELD_WRAPPER_CLASS } from '../utils/formStyles';
@@ -1031,8 +1031,8 @@ const Impressao: React.FC<{ id: number; onFechar: (imprimiu: boolean) => void }>
   );
 };
 
-/** Coluna Ações mais larga: aqui ficam até 5 ícones soltos (exceção pedida ao padrão do menu "...") */
-const largura4 = (c: string) => `${c.replace(/(min-w|max-w|w)-24/g, '')} w-40 min-w-40 max-w-40`;
+/** Coluna Ações mais larga: aqui ficam até 6 ícones soltos (exceção pedida ao padrão do menu "...") */
+const largura4 = (c: string) => `${c.replace(/(min-w|max-w|w)-24/g, '')} w-48 min-w-48 max-w-48`;
 const TH_ACOES_4 = largura4(TH_ACOES);
 const TD_ACOES_4 = largura4(TD_ACOES);
 
@@ -1094,6 +1094,43 @@ export const ReceitasView: React.FC = () => {
 
   useEffect(() => { get<Apoio>('/api/receitas/apoio').then(setApoio).catch((e) => setErro(e.message)); }, []);
   useEffect(() => { carregar(); }, [filtro]);
+
+  // PDF assinado com o certificado do profissional: baixa (e imprime), fica guardado e a receita fica impressa
+  const [assinando, setAssinando] = useState<number | null>(null);
+  const assinar = async (r: Receita, imprimir = false) => {
+    setAssinando(r.id);
+    try {
+      const pdf = await getBlob(`/api/receitas/${r.id}/assinar`, 'POST');
+      const url = URL.createObjectURL(pdf);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `receita-${r.numeroReceitaFull || r.id}.pdf`;
+      a.click();
+      if (imprimir) {
+        // O próprio PDF assinado vai para a impressora (iframe invisível com o visualizador do navegador)
+        const quadro = document.createElement('iframe');
+        quadro.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+        quadro.src = url;
+        quadro.onload = () => { quadro.contentWindow?.focus(); quadro.contentWindow?.print(); };
+        document.body.appendChild(quadro);
+        setTimeout(() => quadro.remove(), 120000);
+      }
+      setTimeout(() => URL.revokeObjectURL(url), 120000);
+      toast('Receita assinada.');
+      await carregar();
+    } catch (e: any) {
+      setErro(e.message);
+    } finally {
+      setAssinando(null);
+    }
+  };
+
+  /** Imprimir: com certificado do profissional sai o PDF assinado; sem, a impressão da tela */
+  const imprimir = async (r: Receita) => {
+    const cert = await get(`/api/profissionais/${r.idProf}/certificado`).catch(() => null);
+    if (cert) await assinar(r, true);
+    else setImprimindo(r.id);
+  };
 
   const confirmarExclusao = async () => {
     if (!excluindo) return;
@@ -1226,7 +1263,8 @@ export const ReceitasView: React.FC = () => {
                 {/* Exceção pedida: 4 ícones soltos (CIDASC é envio ou cancelamento, nunca os dois) */}
                 <td className={TD_ACOES_4}>
                   <div className="inline-flex items-center gap-1">
-                    <BotaoAcao icone={Printer} titulo="Imprimir" descricao="imprimir a receita" tom="verde" onClick={() => setImprimindo(r.id)} />
+                    <BotaoAcao icone={Printer} titulo="Imprimir" descricao="imprimir a receita (assinada, se o profissional tem certificado digital)" tom="verde" carregando={assinando === r.id} onClick={() => imprimir(r)} />
+                    <BotaoAcao icone={FileSignature} titulo="Assinar" descricao="baixar o PDF assinado com o certificado digital do profissional" tom="verde" carregando={assinando === r.id} onClick={() => assinar(r)} />
                     {!r.cancelada && !r.numeroReceitaCidasc && <BotaoAcao icone={Send} titulo="Enviar à CIDASC" descricao="transmitir a receita ao SIGEN" onClick={() => setCidasc({ r, cancelar: false })} />}
                     {!!r.numeroReceitaCidasc && !r.canceladaCidasc && <BotaoAcao icone={Ban} titulo="Cancelar na CIDASC" descricao="cancelar a receita no SIGEN" onClick={() => setCidasc({ r, cancelar: true })} />}
                     <BotaoAcao icone={Copy} titulo="Clonar" descricao="nova receita com os dados desta" onClick={() => clonar(r)} />

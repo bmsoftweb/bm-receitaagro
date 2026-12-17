@@ -37,8 +37,8 @@ export async function get<T = any>(url: string): Promise<T> {
 }
 
 /** Arquivo (PDF etc.) com o token da sessão; erro vem como JSON */
-export async function getBlob(url: string): Promise<Blob> {
-  const res = await fetch(url, { headers: headers() });
+export async function getBlob(url: string, method = 'GET'): Promise<Blob> {
+  const res = await fetch(url, { method, headers: headers() });
   if (!res.ok) return parseOrThrow(res);
   return res.blob();
 }

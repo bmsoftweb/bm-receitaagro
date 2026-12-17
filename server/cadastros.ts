@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import { config } from './config.js';
 import { consultar, consultarUm, executar, BmapiError, sqlTexto, sqlInteiro, hojeISO } from './bmapi.js';
 import { rota, texto, maiusculo, soDigitos, idParam, busca, documentoValido } from './util.js';
+import { certificadosDoServidor } from './assinatura.js';
 
 /**
  * Cadastros simples do receituário (telas ufrmProf, ufrmArts, ufrmObs, ufrmDiagnosticos
@@ -109,8 +110,11 @@ export function createCadastrosRouter() {
         ORDER BY NOME`,
       { q: busca(req.query.q) },
     );
+    // Sem a tabela dos certificados (ainda não criada no MySQL) a lista abre do mesmo jeito
+    const certs = await certificadosDoServidor().catch(() => new Map<number, { validade: string }>());
     res.json(rows.map((p) => ({
       id: Number(p.id),
+      certificadoValidade: certs.get(Number(p.id))?.validade || '',
       nome: String(p.nome || '').trim(),
       cpf: String(p.cpf || '').trim(),
       titulo: String(p.titulo || '').trim(),
