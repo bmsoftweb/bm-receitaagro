@@ -55,6 +55,11 @@ Regras de cálculo (dose, quantidade, área, numeração, chave do PDF) ficam em
 
 ## Histórico
 
+### 0.0.43
+- UN a adquirir (CIDASC) compatível com a UN da dose: dose em peso aceita G, KG, MG ou T; em volume, L, ML e afins;
+  em contagem (armadilhas, pastilhas, sachês…), UN. A lista só mostra as que combinam e a unidade se ajusta ao escolher
+  o tratamento ou trocar a UN da dose.
+
 ### 0.0.42
 - Escolher no mapa: janela com mapa de satélite dentro da receita; um clique no local preenche latitude, longitude e altitude.
   Abre no ponto da receita ou na localidade do cliente e tem busca de município, localidade ou estrada em SC.

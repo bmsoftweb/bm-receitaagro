@@ -73,6 +73,41 @@ function conferirUnDose(apoio: Apoio, idUnDose: number, idUnQtd: number, recomen
   return { dose: dose.un, eDose, eQtd, sugestao };
 }
 
+/**
+ * Família da UN da dose pela primeira palavra ("g/100 kg de bulbos" → massa, "l/300l de calda" → volume,
+ * "1000 pastilhas/100 m³" → unidade); sem palavra reconhecível, pela unidade empregada da CIDASC.
+ */
+type Familia = 'massa' | 'volume' | 'unidade' | '';
+function familiaDose(apoio: Apoio, idUnDose: number): Familia {
+  const d = apoio.unDerivadas.find((u) => u.id === idUnDose);
+  if (!d) return '';
+  const palavra = acertaUnidade(d.un).replace(/^[\d.,\s]+/, '').split(/[\s/(\\]/)[0];
+  if (/^(kg|kgs|g|gr|grama|gramas|mg|t)$/.test(palavra)) return 'massa';
+  if (/^(l|lt|litro|litros|ml|cm³|cm3|m³)$/.test(palavra)) return 'volume';
+  const e = estadoUn(apoio, d.idEmpregada);
+  if (e) return e === 'sólido' ? 'massa' : 'volume';
+  return /^[a-zà-ú]/.test(palavra) ? 'unidade' : '';
+}
+
+/** UN a adquirir que combinam com a UN da dose (vazio = qualquer uma) */
+function unsAdquirir(apoio: Apoio, idUnDose: number): number[] {
+  const fam = familiaDose(apoio, idUnDose);
+  if (!fam) return [];
+  const siglas = fam === 'massa' ? MASSA : fam === 'volume' ? VOLUME : ['UN'];
+  // Contagem: além de UN, a própria unidade da CIDASC para ela (ARM, PT, TAB...)
+  const emp = fam === 'unidade' ? apoio.unDerivadas.find((u) => u.id === idUnDose)?.idEmpregada || 0 : 0;
+  return apoio.unCidasc.filter((u) => siglas.includes(u.sigla.toUpperCase()) || u.id === emp).map((u) => u.id);
+}
+
+/** Mantém a UN a adquirir se combina com a dose; senão a do produto, a empregada da dose ou a principal da família */
+function ajustarUnQtd(apoio: Apoio, idUnDose: number, idUnQtd: number, preferida = 0): number {
+  const ok = unsAdquirir(apoio, idUnDose);
+  if (!ok.length || ok.includes(idUnQtd)) return idUnQtd;
+  const emp = apoio.unDerivadas.find((u) => u.id === idUnDose)?.idEmpregada || 0;
+  const principal = apoio.unCidasc.find((u) => ['KG', 'L', 'UN'].includes(u.sigla.toUpperCase()) && ok.includes(u.id))?.id;
+  return [preferida, emp].find((id) => ok.includes(id)) || principal || ok[0];
+}
+
 /** Erro com "x" e fechamento automático (AvisoErro do crmWeb) */
 const Erro: React.FC<{ msg: string | null; onFechar: () => void }> = ({ msg, onFechar }) =>
   msg ? <AvisoErro mensagem={msg} onFechar={onFechar} /> : null;
@@ -213,7 +248,7 @@ const Assistente: React.FC<{ receita: Receita; apoio: Apoio; item: ProdutoLocal 
     setF((x) => ({
       ...x,
       dose: t.doseMaxima || t.doseMinima, idUnDose, calda: t.volumeCalda, nrAplic: t.minimoAplicacoes || 1,
-      idUnQtd,
+      idUnQtd: ajustarUnQtd(apoio, idUnDose, idUnQtd, idUnQtd),
       idUnArea: apoio.unCidasc.find((u) => u.sigla.toUpperCase() === 'HA')?.id || 0,
       carencia: t.intervaloSeguranca ? `${t.intervaloSeguranca} DIAS` : t.carenciaNd ? 'NÃO DETERMINADA' : '',
       aplicacao: textoAplicacoes(t.minimoAplicacoes, t.maximoAplicacoes, t.localAplicacao).slice(0, 120),
@@ -230,6 +265,9 @@ const Assistente: React.FC<{ receita: Receita; apoio: Apoio; item: ProdutoLocal 
   const liberados = useMemo(() => (t ? tiposAplicacaoLiberados(apoio.tiposAplicacao, t.restricaoAplicacao, t.volumeCaldaAerea) : []), [t?.id]);
   const dadosCalc = { dose: f.dose, unDose, unAdquirir: unQtd, calda: f.calda, nrAplic: f.nrAplic };
   const unIncompativel = conferirUnDose(apoio, f.idUnDose, f.idUnQtd, t?.unidadeAplicacao);
+  const unsQtd = unsAdquirir(apoio, f.idUnDose);
+  // UN de venda do produto: a preferida quando a dose deixa
+  const unProduto = apoio.unCidasc.find((u) => u.sigla.toUpperCase() === (esc.produto?.un || '').trim().toUpperCase())?.id || 0;
   const doseOk = t ? doseValida(f.dose, unDose, t.doseMinima, t.doseMaxima, t.unidadeAplicacao) : false;
 
   const calcQtd = (area = f.area) => {
@@ -358,7 +396,7 @@ const Assistente: React.FC<{ receita: Receita; apoio: Apoio; item: ProdutoLocal 
               <div className={FIELD_WRAPPER_CLASS}><NumberField scale={4} required value={f.dose} onChange={(v) => setF({ ...f, dose: Number(v) || 0 })} className={`${INPUT_CLASS} text-right ${doseOk ? '' : 'text-rose-600'}`} /></div>
             </Campo>
             <Campo rotulo="UN da dose (CIDASC)" className="col-span-2 sm:col-span-1">
-              <Selecao required value={f.idUnDose} onChange={(e) => setF({ ...f, idUnDose: Number(e.target.value) })} className={`${INPUT_CLASS} ${FIELD_WRAPPER_CLASS}`}>
+              <Selecao required value={f.idUnDose} onChange={(e) => { const idUnDose = Number(e.target.value); setF({ ...f, idUnDose, idUnQtd: ajustarUnQtd(apoio, idUnDose, f.idUnQtd, unProduto) }); }} className={`${INPUT_CLASS} ${FIELD_WRAPPER_CLASS}`}>
                 <option value={0}>Selecione…</option>
                 {apoio.unDerivadas.map((u) => <option key={u.id} value={u.id}>{u.un} – {u.descricao}</option>)}
               </Selecao>
@@ -387,7 +425,7 @@ const Assistente: React.FC<{ receita: Receita; apoio: Apoio; item: ProdutoLocal 
             <Campo rotulo="UN a adquirir (CIDASC)" className="col-span-2 sm:col-span-1">
               <Selecao required value={f.idUnQtd} onChange={(e) => setF({ ...f, idUnQtd: Number(e.target.value) })} className={`${INPUT_CLASS} ${FIELD_WRAPPER_CLASS}`}>
                 <option value={0}>Selecione…</option>
-                {apoio.unCidasc.map((u) => <option key={u.id} value={u.id}>{u.sigla} – {u.descricao}</option>)}
+                {apoio.unCidasc.filter((u) => !unsQtd.length || unsQtd.includes(u.id) || u.id === f.idUnQtd).map((u) => <option key={u.id} value={u.id}>{u.sigla} – {u.descricao}</option>)}
               </Selecao>
             </Campo>
             {unIncompativel && (
