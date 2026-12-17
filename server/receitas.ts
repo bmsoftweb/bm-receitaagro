@@ -220,6 +220,7 @@ export function createReceitasRouter() {
       tiposAplicacao: restricoes.map((t) => ({ id: n(t.id), descricao: s(t.descricao) })),
       compendioOnline: usaCompendioProprio() || Boolean(cfg.tokenNovoRec && cfg.compendioOnline),
       receitasLiberadas: !cfg.usaSistemasTerceiros,
+      chaveGoogleMaps: config.chaveGoogleMaps,
     });
   }));
 

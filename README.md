@@ -25,6 +25,7 @@ Configuração por cliente (em `servidores.config` ou no `.env`):
 |---|---|
 | `ID_EMPRESA` | Empresa das ARTs, profissionais, receitas e estoque |
 | `EXIGE_CIDASC_IMPRESSAO` | `S` (padrão): só imprime receita já transmitida à CIDASC |
+| `GOOGLE_MAPS_KEY` | Chave da Maps JavaScript API para o "Escolher no mapa"; vazia, usa o mapa da Esri |
 
 O token do Novo Receituário vem de `rec_config.tokenId_novorec` e nunca vai ao navegador.
 
@@ -53,6 +54,12 @@ Regras de cálculo (dose, quantidade, área, numeração, chave do PDF) ficam em
   ainda protegidas por senha (`REC_CULTURAS_PRAGAS_PRODUTOS`, `REC_UFS_RESTRICOES` e afins).
 
 ## Histórico
+
+### 0.0.42
+- Escolher no mapa: janela com mapa de satélite dentro da receita; um clique no local preenche latitude, longitude e altitude.
+  Abre no ponto da receita ou na localidade do cliente e tem busca de município, localidade ou estrada em SC.
+- Mapa do Google com a chave `GOOGLE_MAPS_KEY` (no `.env`, na Vercel ou no `servidores.config`); sem chave, ou com a chave
+  recusada, usa o satélite da Esri.
 
 ### 0.0.41
 - Buscar altitude: voltou a funcionar, agora pelo OpenTopoData, com o open-elevation de reserva; se os dois

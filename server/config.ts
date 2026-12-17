@@ -41,6 +41,8 @@ export const config = {
   get exigeCidascParaImprimir() { return simNao(valor('EXIGE_CIDASC_IMPRESSAO'), true); },
   /** Tratamentos do compêndio próprio (bulas lidas pela Claude) em vez da API do Novo Receituário; padrão S (N volta para a API) */
   get compendioProprio() { return simNao(valor('COMPENDIO_PROPRIO'), true); },
+  /** Chave da Maps JavaScript API (vai para o navegador; a proteção é a restrição por endereço no Google); vazia = mapa da Esri */
+  get chaveGoogleMaps() { return (valor('GOOGLE_MAPS_KEY') || '').trim(); },
 };
 
 /** Configurações que o frontend precisa conhecer (sem nada sensível) */

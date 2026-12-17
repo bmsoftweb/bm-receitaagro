@@ -1,8 +1,8 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Plus, Pencil, Trash2, Printer, RefreshCw, Loader2, Save, ChevronRight, Lock, Inbox, MapPin,
-  Mountain, ArrowLeft, ArrowRight, Check, CloudDownload, ExternalLink, Send, Ban, Copy, ClipboardPaste, AlertTriangle,
+  Mountain, ArrowLeft, ArrowRight, Check, CloudDownload, ExternalLink, Map as IconeMapa, Send, Ban, Copy, ClipboardPaste, AlertTriangle,
 } from 'lucide-react';
 import { get, send, qs } from '../services/api';
 import { Opcao, Receita, ProdutoReceita, Tratamento } from '../types';
@@ -28,6 +28,9 @@ import {
   calcularQuantidade, calcularArea, doseValida, textoAplicacoes, tiposAplicacaoLiberados, acertaUnidade,
 } from '../../shared/receita';
 
+// O mapa só é baixado quando a janela abre
+const MapaPonto = lazy(() => import('./MapaPonto').then((m) => ({ default: m.MapaPonto })));
+
 interface Apoio {
   arts: { id: number; numero: string; idProf: number; profissional: string }[];
   tiposLogradouro: Opcao[];
@@ -36,6 +39,7 @@ interface Apoio {
   unCidasc: { id: number; sigla: string; descricao: string }[];
   tiposAplicacao: Opcao[];
   compendioOnline: boolean;
+  chaveGoogleMaps: string;
 }
 
 /** Unidades da CIDASC de produto líquido e de sólido (o SIGEN recusa a dose em volume para sólido e vice-versa) */
@@ -465,6 +469,7 @@ const ReceitaForm: React.FC<{ apoio: Apoio; idInicial: number; clonarDe?: number
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
   const [geo, setGeo] = useState<'gps' | 'alt' | null>(null);
+  const [mapaAberto, setMapaAberto] = useState(false);
   const [assistente, setAssistente] = useState<{ item: ProdutoLocal | null } | null>(null);
   const [removendo, setRemovendo] = useState<ProdutoLocal | null>(null);
   const form = useRef<HTMLFormElement>(null);
@@ -763,11 +768,11 @@ const ReceitaForm: React.FC<{ apoio: Apoio; idInicial: number; clonarDe?: number
         </Campo>
         {!dis && (
           <div className="col-span-6 flex flex-wrap gap-2 -mt-1">
+            <button type="button" onClick={() => setMapaAberto(true)} disabled={Boolean(geo)} className={BTN_PRIMARIO} title="Abre o mapa de satélite: clique no ponto e as coordenadas vêm para a receita"><IconeMapa className="w-3.5 h-3.5" />Escolher no mapa</button>
             <button type="button" onClick={minhaLocalizacao} disabled={Boolean(geo)} className={BTN_SECUNDARIO}>{geo === 'gps' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <MapPin className="w-3.5 h-3.5" />}Usar minha localização</button>
             <button type="button" onClick={() => buscarAltitude()} disabled={Boolean(geo) || !r.latitude || !r.longitude} className={BTN_SECUNDARIO}>{geo === 'alt' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Mountain className="w-3.5 h-3.5" />}Buscar altitude</button>
-            <button type="button" onClick={abrirMaps} className={BTN_SECUNDARIO} title="No Google Maps, clique com o botão direito no ponto e depois nos números para copiar; volte aqui e use Ctrl+V"><ExternalLink className="w-3.5 h-3.5" />Escolher no Google Maps</button>
+            <button type="button" onClick={abrirMaps} className={BTN_SECUNDARIO} title="Google Maps" data-dica-desc="Clique com o botão direito no ponto e depois nos números para copiar; volte aqui e use Ctrl+V"><ExternalLink className="w-3.5 h-3.5" />Google Maps</button>
             <button type="button" onClick={colarDaAreaDeTransferencia} disabled={Boolean(geo)} className={BTN_SECUNDARIO} title="Cola as coordenadas copiadas do Google Maps (ou Ctrl+V)"><ClipboardPaste className="w-3.5 h-3.5" />Colar coordenadas</button>
-            <span className="self-center text-[11px] text-stone-500">No Maps: botão direito no ponto → clique nos números → volte e Ctrl+V.</span>
           </div>
         )}
         </>}
@@ -811,6 +816,22 @@ const ReceitaForm: React.FC<{ apoio: Apoio; idInicial: number; clonarDe?: number
         {/* Enter grava/avança */}
         <button type="submit" hidden />
       </form>}
+      {mapaAberto && (
+        <Suspense fallback={null}>
+          <MapaPonto
+            chaveGoogle={apoio.chaveGoogleMaps}
+            latitude={r.latitude || 0}
+            longitude={r.longitude || 0}
+            localidade={localidades.find((l) => l.id === r.idLocalidade)?.descricao}
+            onFechar={() => setMapaAberto(false)}
+            onEscolher={(latitude, longitude) => {
+              setMapaAberto(false);
+              setR((x) => ({ ...x, latitude, longitude }));
+              buscarAltitude(latitude, longitude);
+            }}
+          />
+        </Suspense>
+      )}
 
       {etapa === 1 && <div>
         <div className="flex items-center justify-between mb-2">
